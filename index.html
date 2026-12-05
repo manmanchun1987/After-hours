@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./styles-compete.css?v=continuity-rebase-20261101" />
   <link rel="stylesheet" href="./safari-fix.css?v=kb-mobile-20261023e-chatfix-20261113-narfull-20261114-chatlog-20261119" />
   <link rel="stylesheet" href="./fx.css?v=kb-mobile-20261023e" />
-  <link rel="stylesheet" href="./styles-beauty.css?v=act2-stills-20261101-chatfix-20261113-narfull-20261114-chatlog-20261119" />
+  <link rel="stylesheet" href="./styles-beauty.css?v=act2-stills-20261101-chatfix-20261113-narfull-20261114-chatlog-20261119-ending-open-20261205" />
   <style>
     :root { --play-portrait: url("./assets/stills/vera-03.jpg?v=3"); }
     #l2d-canvas{display:none!important}
@@ -300,14 +300,19 @@
       display: none !important;
     }
     @media (max-height: 720px) {
+      /* A phone with browser chrome, and any layout under 720px, used to cap
+         the beat at 26vh. ending_a's opening is ~274px on a 390-wide column,
+         so the spoken lines were cut off. Keep up to 300px when the portrait
+         band and the composer still fit. */
       html:not(.keyboard-open) #screen-play .narrative-bubble,
       html:not(.keyboard-open) #screen-play .zone-story.narrative-bubble,
       html:not(.keyboard-open) #screen-play .play-card.narrative-bubble {
-        max-height: min(26vh, calc(var(--app-vh, 100dvh) * 0.28)) !important;
+        max-height: min(300px, calc(var(--app-vh, 100dvh) - 250px)) !important;
+        min-height: 0 !important;
       }
       html:not(.keyboard-open) #screen-play .play-lower {
-        min-height: min(calc(min(26vh, calc(var(--app-vh, 100dvh) * 0.28)) + 164px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 100px)) !important;
-        max-height: min(calc(min(26vh, calc(var(--app-vh, 100dvh) * 0.28)) + 164px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 100px)) !important;
+        min-height: min(calc(min(300px, calc(var(--app-vh, 100dvh) - 250px)) + 156px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 160px)) !important;
+        max-height: min(calc(min(300px, calc(var(--app-vh, 100dvh) - 250px)) + 156px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 160px)) !important;
       }
       html:not(.keyboard-open) #screen-play .chat-messages {
         min-height: 52px !important;
@@ -323,11 +328,12 @@
       html:not(.keyboard-open) #screen-play .narrative-bubble,
       html:not(.keyboard-open) #screen-play .zone-story.narrative-bubble,
       html:not(.keyboard-open) #screen-play .play-card.narrative-bubble {
-        max-height: min(18vh, calc(var(--app-vh, 100dvh) * 0.2)) !important;
+        max-height: min(300px, calc(var(--app-vh, 100dvh) - 230px)) !important;
+        min-height: 0 !important;
       }
       html:not(.keyboard-open) #screen-play .play-lower {
-        min-height: min(calc(min(18vh, calc(var(--app-vh, 100dvh) * 0.2)) + 148px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 88px)) !important;
-        max-height: min(calc(min(18vh, calc(var(--app-vh, 100dvh) * 0.2)) + 148px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 88px)) !important;
+        min-height: min(calc(min(300px, calc(var(--app-vh, 100dvh) - 230px)) + 140px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 130px)) !important;
+        max-height: min(calc(min(300px, calc(var(--app-vh, 100dvh) - 230px)) + 140px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 130px)) !important;
       }
       html:not(.keyboard-open) #screen-play .chat-messages {
         min-height: 44px !important;
@@ -340,20 +346,20 @@
       }
     }
     @media (max-height: 430px) {
-      /* Fixed mins match the final strip so the resting face lock does not
-         keep a too-tall portrait gap and push the composer past the screen.
-         Padding shrinks so a two-line beat still fits inside the bubble. */
+      /* Landscape and very short phones. The old 88px lock sliced the second
+         paragraph mid-glyph. play-lower still reserves the beat so the face
+         pin cannot give that room away, and the composer stays on screen. */
       html:not(.keyboard-open) #screen-play .narrative-bubble,
       html:not(.keyboard-open) #screen-play .zone-story.narrative-bubble,
       html:not(.keyboard-open) #screen-play .play-card.narrative-bubble,
       html:not(.keyboard-open) #screen-play .play-card.narrative-bubble.zone-story {
-        min-height: 88px !important;
-        max-height: 88px !important;
+        min-height: 0 !important;
+        max-height: min(200px, calc(var(--app-vh, 100dvh) - 175px)) !important;
         padding: 4px 10px !important;
       }
       html:not(.keyboard-open) #screen-play .play-lower {
-        min-height: min(calc(184px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 100px)) !important;
-        max-height: min(calc(196px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 96px)) !important;
+        min-height: min(calc(min(200px, calc(var(--app-vh, 100dvh) - 175px)) + 96px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 88px)) !important;
+        max-height: min(calc(min(200px, calc(var(--app-vh, 100dvh) - 175px)) + 96px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 88px)) !important;
       }
       html:not(.keyboard-open) #screen-play .chat-messages {
         min-height: 40px !important;
@@ -370,13 +376,13 @@
       html:not(.keyboard-open) #screen-play .zone-story.narrative-bubble,
       html:not(.keyboard-open) #screen-play .play-card.narrative-bubble,
       html:not(.keyboard-open) #screen-play .play-card.narrative-bubble.zone-story {
-        min-height: 84px !important;
-        max-height: 84px !important;
+        min-height: 0 !important;
+        max-height: min(168px, calc(var(--app-vh, 100dvh) - 160px)) !important;
         padding: 2px 8px !important;
       }
       html:not(.keyboard-open) #screen-play .play-lower {
-        min-height: min(calc(176px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 80px)) !important;
-        max-height: min(calc(184px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 72px)) !important;
+        min-height: min(calc(min(168px, calc(var(--app-vh, 100dvh) - 160px)) + 88px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 64px)) !important;
+        max-height: min(calc(min(168px, calc(var(--app-vh, 100dvh) - 160px)) + 88px + env(safe-area-inset-bottom)), calc(var(--app-vh, 100dvh) - 64px)) !important;
       }
       html:not(.keyboard-open) #screen-play .chat-messages {
         min-height: 36px !important;
