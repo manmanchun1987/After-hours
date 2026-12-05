@@ -1252,3 +1252,33 @@ html.keyboard-open #screen-play .play-card.narrative-bubble {
 #screen-play .play-bg:has(.scene-stack) > #prop-layer {
   display: none !important;
 }
+
+/* Ending card: follow the beat. 38vh cut the opening on short viewports
+   even when the title and the two actions still left room. Do not grow a
+   one-line ending into an empty panel. Shrink and scroll only when the
+   screen cannot hold the whole beat above the actions. */
+#screen-ending.active .card {
+  flex: 0 1 auto;
+  align-self: center;
+  min-height: 0;
+  max-height: min(68vh, calc(var(--app-vh, 100dvh) - 168px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#screen-ending.active .stack,
+#screen-ending.active .ending-title,
+#screen-ending.active .brand,
+#screen-ending.active #ending-kicker {
+  flex: 0 0 auto;
+}
+
+/* Short landscape crops this still to hair. Drop the frame just enough
+   that the face stays in the band above a taller story card. */
+@media (max-height: 500px) {
+  #screen-play .scene-stack .portrait,
+  #screen-play .scene-stack .portrait-video,
+  #screen-play .scene-stack #alex-portrait {
+    object-position: center 30% !important;
+  }
+}
