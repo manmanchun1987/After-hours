@@ -67,6 +67,7 @@
       /\u7b49\u9663\u5148\u5165|\u505c\u4f4e\u5148\u5165|\u8a8d\u6e05\u695a\u5148\u5165|\u672a\u6562\u5165\u53bb|\u672a\u597d\u5165/,
           /開個門先|推開先|入去睇下先|我而家開個門/,
       /開門啦|我入去先|推門入去/,
+      /唔該.{0,8}開.{0,4}門|開門俾我|let\s*me\s*in|lemme\s*in/i,
       /入去認位|開個門入去睇/,
 ],
     wait: [
@@ -84,7 +85,7 @@
       /\u7b49\u7b49\u5566/,
       /\u7b49\u9663\u5148/,
       /\u505c\u4e00\u505c|\u4f01\u5b9a\u5148|\u672a\u6e96\u5099\u597d\u5566/,
-      /等等啦|等陣先|等吓先|停低先|停一停|hold on|holdon|^wait$/i,
+      /等等啦|等陣先|等吓先|停低先|停一停|hold on|holdon|^wait$|等我一陣|等陣先至|我未想好/i,
       /未準備好|未敢|企喺度先/
     ],
     refuse: [
@@ -115,7 +116,7 @@
       /\u5e7e\u9ede\u5566\u4f46\u6211\u60f3\u5165\u53bb\u5148\u8a8d\u6e05\u695a\u4f4d/,
       /\u5929\u6c23\u5605\u4f46\u7b49\u9663\u5148\u505c\u4f4e\u8a8d\u4f4d\u518d\u63a8\u958b\u500b\u9580\u5165\u53bb\uff1f/,
       /\u4eca\u665a\u5929\u6c23\u4f46\u6211\u53ef\u80fd\u5148\u63a8\u958b\u500b\u9580\u5165\u53bb/,
-      /食咗飯|食咗未|食飯未|午餐|晚餐|幾點|weather|lunch|dinner/i
+      /食咗飯|食咗未|食飯未|午餐|晚餐|幾點|weather|lunch|dinner|今日好熱|好肚餓|what.?s the weather/i
     ],
     ask_memory: [
       /\u4f60\u8a18\u5f97|\u8a18\u5f97\u5514|\u8a18\u5514\u8a18\u5f97|\u4f60\u807d\u5230\u672a|\u982d\u5148|\u4e4b\u524d|\u4f60\u77e5\u5514\u77e5\u6211/,
@@ -144,7 +145,7 @@
     agree: [
       /好呀|好啊|好啦|係呀|係啊|係啦|得啦|得嘅|繼續啦|繼續|得啦繼續/,
       /應承|答應|同意|無問題|沒問題|得啦|好呀|係咁|我應承|我答應|我同意|我接受/,
-      /應承你|答應你|同意啦|應承啦|無問題啦|得你話/,
+      /應承你|答應你|同意啦|應承啦|無問題啦|得你話|應[撐成乘程]|我應承你|got\s*it|fine\s*lah/i,
       /\b(?:ok(?:\s*lah|\s*la)?|okay|yes|yeah|yep|sure|fine)\b/i,
       /應承咁|答應咁|同意咁|好嘅我應承/
     ],
@@ -182,8 +183,18 @@
     { intent: "unclear", re: /^(嗯|啊|哦|噢|呃|吓|咩話|唔明|huh|eh|um|hmm)$/i }
   ];
 
-  function foldShort(text) {
+  function foldHomophone(text) {
     return String(text || "")
+      .replace(/應撐|應成|應乘|應程/g, "應承")
+      .replace(/停底|停哋|停抵/g, "停低")
+      .replace(/推們|推問/g, "推門")
+      .replace(/開們/g, "開門")
+      .replace(/入黎/g, "入嚟")
+      .replace(/中意你/g, "鐘意你");
+  }
+
+  function foldShort(text) {
+    return foldHomophone(String(text || ""))
       .trim()
       .toLowerCase()
       .replace(/['’`]/g, "")
@@ -292,8 +303,9 @@
     SHORT_RULES: SHORT_RULES,
     matchShort: matchShort,
     foldShort: foldShort,
+    foldHomophone: foldHomophone,
     matchIntent: matchIntent,
-    version: "colloq-20261022"
+    version: "colloq-mix-20261205"
   };
 })(typeof window !== "undefined" ? window : this);
 

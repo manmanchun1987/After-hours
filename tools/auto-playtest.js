@@ -198,7 +198,25 @@ function batteryFor(scene) {
   add("nonsense", "kkkk", null);
   add("off_topic", "今日天氣點", "off_topic");
   add("off_topic", "食咗飯未", "off_topic");
-  add("mixed_hesitation", "想入又未敢停低認位先", null);
+  add("mixed", "想入又未敢停低認位先", "mixed");
+  add("empty", "", null);
+  add("emoji", "😂", null);
+  add("emoji", "😂😂", null);
+  add("kaomoji", "(^_^)", null);
+  add("punct", "？？？", null);
+  add("laugh", "哈哈哈哈", null);
+  add("keyboard", "asdfjkl;", null);
+  add("vague", "隨便啦", null);
+  add("vague", "都可以", null);
+  add("half", "我想", null);
+  add("half", "或者我", null);
+  add("mixed", "我想入去又想停低", "mixed");
+  add("mixed", "我應撐但等陣先", "mixed");
+  add("mixed", "天氣好熱但我又想入去", "mixed");
+  add("mixed", "我應承又想走", "mixed");
+  add("mixed", "let me in但wait等陣", "mixed");
+  add("colloq", "唔該你開門俾我入去啦", "enter_door");
+  add("colloq", "應撐", "agree");
   add("ask_want", "你想點啊", "ask_want");
 
   return rows;
@@ -259,6 +277,16 @@ function scoreTurn(ctx) {
   var cat = ctx.cat;
   var advanced = !!ctx.advance;
 
+  if (advanced && (cat === "mixed" || cat === "mixed_hesitation")) {
+    return {
+      pass: false,
+      fails: ["mixed_collapsed"],
+      warns: [],
+      human: 20,
+      note: "mixed_collapsed"
+    };
+  }
+
   // Success path: advance with null reply is correct — pass
   if (advanced) {
     return {
@@ -317,9 +345,39 @@ function scoreTurn(ctx) {
       human -= 20;
     }
 
-    // Nonsense path: clear 聽唔明 + steer
+    var SCOLD_RE = /聽唔明|亂打|亂碼|砸字|砸鍵盤|無意義|最後一次|我唔猜|再講一次|返主題|下一句要實|當你未答|離題|夠喇，|夠喇。|衫仍齊|衫仲齊|走廊(?:仲)?開住/;
+    if (SCOLD_RE.test(r)) {
+      fails.push("scolding");
+      human -= 30;
+    }
+    var askText = goal && goal.ask ? String(goal.ask) : "";
+    if (askText && askText.indexOf("推門") < 0 && /推門入去，定停低/.test(r)) {
+      fails.push("stacked_door");
+      human -= 30;
+    }
+    var FAULT_ACK = {
+      empty: /未打字|空白|未寫/,
+      emoji: /表情|貼咗/,
+      kaomoji: /符號|顏文字/,
+      punct: /標點|一串點/,
+      laugh: /笑/,
+      keyboard: /未睇明|睇唔清|對唔上/,
+      vague: /太闊|太短|未講到|出咗聲/,
+      half: /未講完|一半|半句/,
+      mixed: /兩樣|又想|又講/,
+      off_topic: /講開|另一樣|第二樣/
+    };
+    if (FAULT_ACK[cat] && !FAULT_ACK[cat].test(r)) {
+      fails.push("fault_no_ack");
+      human -= 20;
+    }
+    if ((r.match(/[？?]/g) || []).length > 1) {
+      fails.push("multi_question");
+      human -= 15;
+    }
+    // Nonsense path: name the bad input, do not scold
     if (cat === "nonsense") {
-      var ack = /聽唔明|亂打|亂碼|無意思|無內容|砸字|哈+|鍵盤|無意義|呢句無|温吞|砸字|唔好再/.test(r);
+      var ack = /笑|未睇明|睇唔清|對唔上|未打字|標點|表情|符號/.test(r);
       if (!ack) {
         warns.push("nonsense_no_ack");
         human -= 15;
@@ -371,7 +429,9 @@ function runScene(scene) {
       id: classified.id,
       text: row.text,
       score: classified.score,
-      detail: classified.detail
+      detail: classified.detail,
+      fault: classified.fault || "",
+      mixed: classified.mixed || []
     };
 
     var decision = GuidePolicy.decide({
@@ -443,6 +503,16 @@ function runScene(scene) {
       } else {
         scored.warns.push("intent_mismatch_want_" + row.expectIntent + "_got_" + intent.id);
       }
+    }
+    if (decision.showChoices) {
+      scored.fails.push("show_choices");
+      scored.pass = false;
+      scored.note = scored.fails.join(",");
+    }
+    if (row.cat === "mixed" && intent.id !== "mixed") {
+      scored.fails.push("mixed_not_classified_got_" + intent.id);
+      scored.pass = false;
+      scored.note = scored.fails.join(",");
     }
     if (row.cat === "success" && row.expectIntent && intent.id === row.expectIntent && !decision.advance) {
       // classified OK but goal didn't treat as success (intent not in successIntents — shouldn't happen)
@@ -631,7 +701,17 @@ var SHORT_PHRASES = [
   { text: "wait", intent: "wait", human: true },
   { text: "let's go", intent: "advance", human: true },
   { text: "點解要我留", intent: "challenge", human: true },
-  { text: "今日天氣好熱", intent: "off_topic", human: true }
+  { text: "今日天氣好熱", intent: "off_topic", human: true },
+  { text: "", intent: "unclear", human: true },
+  { text: "😂", intent: "unclear", human: true },
+  { text: "(^_^)", intent: "unclear", human: true },
+  { text: "？？？", intent: "unclear", human: true },
+  { text: "隨便啦", intent: "unclear", human: true },
+  { text: "我想", intent: "unclear", human: true },
+  { text: "應撐", intent: "agree", human: true },
+  { text: "我想入去又想停低", intent: "mixed", human: true },
+  { text: "我應承但等陣先", intent: "mixed", human: true },
+  { text: "let me in但wait等陣", intent: "mixed", human: true }
 ];
 
 function resolveAdvanceExpect(success) {
@@ -659,7 +739,9 @@ function runShortScene(scene) {
     var intent = {
       id: classified.id,
       text: row.text,
-      score: classified.score
+      score: classified.score,
+      fault: classified.fault || "",
+      mixed: classified.mixed || []
     };
     var decision = GuidePolicy.decide({
       intent: intent,
@@ -700,10 +782,14 @@ function runShortScene(scene) {
       if (ask && r.indexOf(ask) < 0) fails.push("no_next_step");
       if (ask.indexOf("推門") < 0 && /推門入去，定停低等等/.test(r) && ask) fails.push("stacked_door");
       if (prior.indexOf(r) >= 0) fails.push("dup_last6");
-      if (row.nonsense && !/聽唔明|亂打|亂碼|無意思|無內容|砸字|鍵盤|無意義/.test(r)) {
+      if (row.nonsense && !/笑|未睇明|睇唔清|對唔上|未打字|標點|表情|符號/.test(r)) {
         fails.push("nonsense_no_ack");
       }
+      if (/聽唔明|亂打|砸鍵盤|亂碼|最後一次|我唔猜|再講一次|返主題|下一句要實|衫仍齊|衫仲齊|走廊(?:仲)?開住/.test(r)) {
+        fails.push("scolding");
+      }
       if (row.human && /亂打|砸鍵盤|亂碼|鍵盤垃圾/.test(r)) fails.push("false_nonsense");
+      if (decision && decision.showChoices) fails.push("show_choices");
       if (CS_RE.test(r)) fails.push("cs_tone");
     }
     results.push({

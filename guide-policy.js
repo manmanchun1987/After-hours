@@ -1,9 +1,11 @@
 /**
- * GuidePolicy (human-step-20261022) — one spoken next step toward *current* node.sceneGoal.
+ * GuidePolicy (plain-step-20261205) — one spoken next step toward *current* node.sceneGoal.
  * Pass/advance = intent ∈ successIntents (soft paraphrase OK); never CS「請輸入正確選項」.
- * 錯法（假 AI 要記住並反應）：亂打／無意思、離題、含糊、客服腔 → 先認「咩錯」再講清楚而家目標（口語）。
- * Thin goal-hint from sceneGoal.hints / successIntents labels. Memory = skim chat history cap 50.
- * Line pools in guide-lines.js; this file keeps sceneGoal/miss/advance + wrong-case reactions.
+ * Bad input is classified (empty / emoji / kaomoji / punct / laugh / keyboard / vague /
+ * half / mixed / off_topic) and always answered with one colloquial sentence: what was
+ * wrong, then the current ask. Door wording is fallback only when ask and hints are absent.
+ * CHAT-FIRST: decide never sets showChoices.
+ * Line pools in guide-lines.js.
  */
 (function (global) {
   "use strict";
@@ -14,20 +16,45 @@
   }
 
 
-  function looksNonsense(text) {
-    var raw = String(text || "").trim();
-    if (!raw) return true;
-    var compact = raw.replace(/\s+/g, "");
-    if (/^[\s\u3000.,!?;:'"~`…。，！？、；：「」『』（）()\[\]{}<>\/\\|@#$%^&*+=_\-]+$/.test(raw)) return true;
+  function isEmojiOnly(compact) {
+    if (!compact) return false;
+    try {
+      var stripped = compact
+        .replace(/\p{Extended_Pictographic}/gu, "")
+        .replace(/[\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]/gu, "");
+      return stripped.length === 0;
+    } catch (eEmoji) {
+      return false;
+    }
+  }
+
+  function isKaomoji(compact) {
+    if (!compact) return false;
+    if (/^（[^）]{1,6}）$/.test(compact)) return true;
+    if (/^\([^)]{1,14}\)$/.test(compact) && !/[a-z]{3,}/i.test(compact)) return true;
+    if (/^[\^_~.\-;:=（）()´`・ω°□┻━︵╯TToO0xX]+$/.test(compact) && compact.length >= 2) return true;
+    return false;
+  }
+
+  function isPunctOnly(raw) {
+    return /^[\s\u3000.,!?;:'"~`…。，！？、；：「」『』（）()\[\]{}<>\/\\|@#$%^&*+=_\-]+$/.test(raw);
+  }
+
+  function isLaugh(compact) {
+    return /^(哈|呵|嘻|嘿|哼|哇|咯)+$/.test(compact) || /^(lol|haha|hahaha|ha)+$/i.test(compact);
+  }
+
+  function isKeyboard(compact) {
+    if (!compact) return false;
+    if (/^(.)\1{3,}$/.test(compact) && !/^(哈|呵|嘻|嘿|哼|哇|咯)+$/.test(compact)) return true;
+    if (/^(..)\1{2,}$/.test(compact) && compact.length >= 6 && !/[\u4e00-\u9fff]/.test(compact)) return true;
+    if (/^[asdfjkl;]+$/i.test(compact) || /^[qwertyuiop]+$/i.test(compact) || /^[zxcvbnm]+$/i.test(compact)) return true;
+    if (/^(kk|kkk|kkkk|www|wwww)+$/i.test(compact)) return true;
     if (compact.length <= 1) {
-      // Real one-word speech, not a smashed key.
       if (/^[推開入進停等門走好係得睇嗯啊哦噢呃唔吓咩]$/.test(compact)) return false;
+      if (/[\u4e00-\u9fff]/.test(compact)) return false;
       return true;
     }
-    if (/^(哈|呵|嘻|嘿|哼|哇|咯|lol|haha|hahaha|ha|kk|kkk|www)+$/i.test(compact)) return true;
-    if (/^(.)\1{3,}$/.test(compact)) return true;
-    if (/^(..)\1{2,}$/.test(compact) && compact.length >= 6) return true;
-    if (/^[asdfjkl;]+$/i.test(compact) || /^[qwertyuiop]+$/i.test(compact) || /^[zxcvbnm]+$/i.test(compact)) return true;
     if (/^[a-z0-9'’]+$/i.test(compact)) {
       var folded = compact.toLowerCase().replace(/['’]/g, "");
       if (/^(ok|okay|oklah|okla|hi|hey|hello|yo|yes|yeah|yep|no|nah|nope|bye|huh|what|wait|go|stop|sure|fine|next|open|enter|push|door|hmm|um|uh|eh|oh)$/.test(folded)) {
@@ -38,33 +65,71 @@
     return false;
   }
 
+  /** Non-speech input. Empty string when the player actually said something. */
+  function faultOf(text) {
+    var raw = String(text || "").trim();
+    if (!raw) return "empty";
+    var compact = raw.replace(/\s+/g, "");
+    if (isEmojiOnly(compact)) return "emoji";
+    if (isKaomoji(compact)) return "kaomoji";
+    if (isPunctOnly(raw)) return "punct";
+    if (isLaugh(compact)) return "laugh";
+    if (isKeyboard(compact)) return "keyboard";
+    return "";
+  }
+
+  function looksNonsense(text) {
+    return !!faultOf(text);
+  }
+
+  var FAMILY_RES = [
+    ["enter_door", /推門|推們|開門|開個門|入去|入嚟|行入|踏入|推開|進去|想入|要入|let\s*me\s*in|open\s*the\s*door/i],
+    ["wait", /停低|停底|等等|等陣|等吓|等一陣|等一等|未準備|未敢|企定|猶豫|hold\s*on|\bwait\b/i],
+    ["agree", /應承|應撐|應成|應乘|應程|答應|同意|繼續|好呀|好啊|得啦|ok\s*lah|\bokay\b/i],
+    ["refuse", /唔入|唔得|走先|想走|要走|唔要|算啦|離開|唔制|\bbye\b/i],
+    ["flirt", /企近|靠近|坐近|埋嚟|鐘意你|中意你|再近|come\s*closer/i],
+    ["challenge", /點解|頂真|頂嘴|你敢|憑乜|怕咩/],
+    ["ask_want", /你想我點|你想點|點做|應該點|做咩|做乜|點算|so\s*what|what'?s\s*up/i],
+    ["off_topic", /天氣|食飯|食咗|幾點|午餐|晚餐|\blunch\b|\bdinner\b|\bweather\b/i],
+    ["apologize", /對唔住|唔好意思|\bsorry\b|道歉/i],
+    ["ask_memory", /你記得|頭先嗰|之前講|聽到未/]
+  ];
+
+  function detectFamilies(text) {
+    var heard = String(text || "");
+    if (global.IntentPatterns && typeof global.IntentPatterns.foldHomophone === "function") {
+      try { heard = global.IntentPatterns.foldHomophone(heard); } catch (eFold) {}
+    }
+    var found = [];
+    var i;
+    for (i = 0; i < FAMILY_RES.length; i++) {
+      if (FAMILY_RES[i][1].test(heard)) found.push(FAMILY_RES[i][0]);
+    }
+    return found;
+  }
+
+  function detectMixed(text) {
+    var found = detectFamilies(text);
+    return found.length >= 2 ? found : [];
+  }
+
   function nonsensePoolFor(strategy) {
     if (strategy === "callout") return L.NONSENSE_CALLOUT || L.CALLOUT_REPLIES;
     if (strategy === "pressure") return L.NONSENSE_PRESSURE || L.PRESSURE_REPLIES;
     return L.NONSENSE_HINT || L.HINT_REPLIES;
   }
 
-  /** Playtest + live: reply must show we noticed the wrong input. */
+  var SCOLD_RE = /聽唔明|亂打|亂碼|砸字|砸鍵盤|無意義|夠喇|最後一次|我唔猜|再講一次|返主題|下一句要實|當你未答|當未答|離題|唔好再砸/;
+
+  /** Playtest + live: reply names the bad input without scolding. */
   function hasWrongAck(reply) {
-    return /聽唔明|亂打|亂碼|無意思|無內容|砸字|哈+|鍵盤|無意義|呢句無|温吞|唔好再|離題|閒話|無重點|講清楚你想點/.test(String(reply || ""));
+    return /未打字|表情|符號|標點|笑完|笑咗|未睇明|睇唔清|太短|太闊|未講完|半句|兩樣|講開|而家揀|話我知/.test(String(reply || ""));
   }
 
   function wrongAckCue(kind, strategy) {
-    var nonsense = [
-      "聽唔明。", "呢句無意思。", "亂打唔算。", "無內容。", "聽唔明你講乜。",
-      "唔好再砸鍵盤。", "哈完未？", "亂碼夠喇。"
-    ];
-    var off = [
-      "閒話收低。", "離題啦。", "而家唔傾呢啲。", "收返嚟。", "無重點。嗰句當未講。"
-    ];
-    var vague = [
-      "太含糊。", "聽唔明重點。", "講清楚你想點。", "呢句無重點。"
-    ];
-    var pool = nonsense;
-    if (kind === "off_topic") pool = off;
-    else if (kind === "unclear") pool = vague;
-    if (strategy === "callout") pool = pool.concat(["夠喇。", "最後一次。"]);
-    return pool[Math.floor(Math.random() * pool.length)] || "聽唔明。";
+    var bucket = (L.FAULT_LEADS && L.FAULT_LEADS[kind]) || (L.FAULT_LEADS && L.FAULT_LEADS.vague) || {};
+    var pool = bucket[strategy] || bucket.hint || ["你而家揀"];
+    return pool[Math.floor(Math.random() * pool.length)] || "你而家揀";
   }
 
   /** One ack + the current scene ask. Never a second question. */
@@ -120,21 +185,67 @@
   }
 
   function joinAckSteer(ack, steer) {
-    ack = String(ack || "").replace(/[。．.\s]+$/g, "").trim();
+    ack = String(ack || "").replace(/[。．.？?！!\s：:]+$/g, "").trim();
     steer = String(steer || "").trim();
     ack = ack.replace(/[？?]/g, "").trim();
     if (!ack) return steer;
     if (!steer) return ack + "。";
-    if (steer.indexOf(ack) === 0) return steer;
-    return ack + "。" + steer;
+    if (steer.indexOf(ack) >= 0) return steer;
+    if (SCOLD_RE.test(ack)) ack = "你而家揀";
+    return ack + "：" + steer;
   }
 
   function ackPool(kind, strategy) {
+    var faults = L.FAULT_LEADS || {};
+    if (faults[kind]) {
+      var faultBucket = faults[kind];
+      var faultPool = faultBucket[strategy] || faultBucket.hint || [];
+      if (faultPool.length) return faultPool;
+    }
     var acks = L.ACKS || {};
     var bucket = acks[kind] || acks.generic || {};
     var pool = bucket[strategy] || bucket.hint || (acks.generic && acks.generic[strategy]) || [];
     if (!pool.length && acks.generic) pool = acks.generic.hint || [];
-    return pool;
+    return pool.filter(function (line) { return !SCOLD_RE.test(line); });
+  }
+
+  var FAULT_MARK = {
+    empty: /未打字|空白|未寫/,
+    emoji: /表情|貼咗/,
+    kaomoji: /符號|顏文字/,
+    punct: /標點|一串點/,
+    laugh: /笑/,
+    keyboard: /未睇明|睇唔清|對唔上/,
+    vague: /太闊|太短|未講到|出咗聲/,
+    half: /未講完|一半|半句/,
+    mixed: /兩樣|又想|又講/,
+    off_topic: /講開|另一樣|第二樣/,
+    filler: /太短|出咗聲/,
+    confuse: /太闊|未講到/,
+    nonsense: /未睇明|睇唔清|對唔上|笑/
+  };
+  var FAULT_PREFIX = {
+    empty: "你未打字",
+    emoji: "你淨係貼咗表情",
+    kaomoji: "你淨係打咗符號",
+    punct: "你淨係打咗標點",
+    laugh: "你笑完",
+    keyboard: "我未睇明你打乜",
+    vague: "你講得太闊",
+    half: "你句嘢未講完",
+    mixed: "你一句講咗兩樣",
+    off_topic: "你講開第二樣",
+    filler: "你呢句太短",
+    confuse: "你講得太闊",
+    nonsense: "我未睇明你打乜"
+  };
+
+  function withFaultMark(kind, line) {
+    var re = FAULT_MARK[kind];
+    var prefix = FAULT_PREFIX[kind];
+    if (!re || !prefix) return line;
+    if (re.test(line || "")) return line;
+    return prefix + "，" + line;
   }
 
   function composeFresh(kind, strategy, goal, recent) {
@@ -144,14 +255,17 @@
     var i, ack, line;
     for (i = 0; i < pool.length; i++) {
       ack = pool[(recent.length + i) % pool.length];
-      line = joinAckSteer(ack, steer);
+      line = withFaultMark(kind, joinAckSteer(ack, steer));
       if (lineSeen(line, recent)) continue;
       if (questionCount(line) > 1) continue;
       if (line.replace(/\s/g, "").length < 8) continue;
       return line;
     }
-    ack = pool.length ? pool[recent.length % pool.length] : "我聽緊";
-    return joinAckSteer(ack, steer);
+    ack = pool.length ? pool[(recent.length + pool.length - 1) % pool.length] : "你而家先講呢步";
+    if (SCOLD_RE.test(ack)) ack = "你而家先講呢步";
+    line = withFaultMark(kind, joinAckSteer(ack, steer));
+    if (!lineSeen(line, recent)) return line;
+    return withFaultMark(kind, joinAckSteer("你而家先講呢步", steer));
   }
 
   function memoryAck(detail) {
@@ -161,12 +275,17 @@
     if (detail === "challenge") return "你頭先頂真問過";
     if (detail === "flirt") return "你頭先想近啲";
     if (detail === "memory") return "頭先嗰句我聽到";
-    if (detail === "off") return "閒話我聽到，收低";
+    if (detail === "off") return "你頭先講開第二樣";
     return "";
   }
 
-  function kindOf(id, text, nonsense) {
-    if (nonsense) return "nonsense";
+  function kindOf(id, text, nonsense, intent) {
+    var stamped = intent && intent.fault;
+    if (stamped) return stamped;
+    var nonSpeech = faultOf(text);
+    if (nonSpeech) return nonSpeech;
+    if (nonsense) return "keyboard";
+    if (id === "mixed") return "mixed";
     if (id === "off_topic") return "off_topic";
     if (id === "greet") return "greet";
     if (id === "flirt") return "flirt";
@@ -179,9 +298,9 @@
     if (id === "ask_memory") return "memory";
     if (id === "apologize") return "apologize";
     var compact = String(text || "").replace(/\s+/g, "").replace(/[。．.…？?！!]/g, "");
-    if (/^(嗯|啊|哦|噢|呃)+$/.test(compact)) return "filler";
-    if (/^(吓|咩話|唔明|huh|eh|um|hmm)$/i.test(compact)) return "confuse";
-    if (id === "unclear") return compact.length <= 2 ? "filler" : "confuse";
+    if (/^(我想|或者我|或者|如果|可能|唔知點)$/.test(compact)) return "half";
+    if (/^(嗯|啊|哦|噢|呃|吓|咩話|唔明|huh|eh|um|hmm|隨便啦?|都可以|都得|唔知)$/i.test(compact)) return "vague";
+    if (id === "unclear") return compact.length <= 4 ? "vague" : "confuse";
     return "generic";
   }
 
@@ -204,11 +323,33 @@
     return "pressure";
   }
 
-  function poolFor(strategy, intentId) {
-    if (intentId === "agree") return L.OPTIONAL_AGREE;
+  function hasOwnAsk(goal) {
+    if (!goal) return false;
+    if (goal.ask && String(goal.ask).trim()) return true;
+    var hints = goal.hints || {};
+    for (var k in hints) {
+      if (Object.prototype.hasOwnProperty.call(hints, k) && String(hints[k] || "").trim()) return true;
+    }
+    return false;
+  }
+
+  function doorPool(strategy) {
     if (strategy === "callout") return L.CALLOUT_REPLIES;
     if (strategy === "pressure") return L.PRESSURE_REPLIES;
     return L.HINT_REPLIES;
+  }
+
+  function poolFor(strategy, intentId, goal) {
+    if (hasOwnAsk(goal)) {
+      var steer = goalSteerPhrase(goal);
+      var leads = ackPool("generic", strategy || "hint");
+      var out = [];
+      var i;
+      for (i = 0; i < leads.length; i++) out.push(joinAckSteer(leads[i], steer));
+      if (out.length) return out;
+    }
+    if (intentId === "agree" && !hasOwnAsk(goal)) return L.OPTIONAL_AGREE;
+    return doorPool(strategy);
   }
 
   function thoughtFor(strategy) {
@@ -341,42 +482,76 @@
 
   function reflectFromHistory(detail, goal, recent) {
     var steer = goalSteerPhrase(goal);
+    var pref = memoryAck(detail);
+    // Current ask wins. Door memory lines are only for a scene with no ask and no hints.
+    if (hasOwnAsk(goal)) {
+      if (!pref) return steer;
+      return joinAckSteer(pref, steer);
+    }
     var pool = L.MEM_NUDGE || [];
-    // History MEM must NOT force door lines when current goal is not enter/wait
     if (!goalIsDoorish(goal)) {
-      var pref = "";
-      if (detail === "wait") pref = "你頭先似想停低。";
-      else if (detail === "enter") pref = "你頭先提過入去。";
-      else if (detail === "agree") pref = "你頭先似應承。";
-      else if (detail === "challenge") pref = "你頭先頂真問過。";
-      else if (detail === "flirt") pref = "你頭先想近啲。";
-      else if (detail === "memory") pref = "頭先嗰句我聽到。";
-      else if (detail === "off") pref = "閒話收低。";
-      return pref + (steer || "講清楚你想點。");
+      return (pref ? pref + "：" : "") + (steer || "你話我知下一步。");
     }
-    if (detail === "wait") {
-      var w = pickAnti([
-        "你頭先話想等等。咁停低等等，定改推門入去？",
-        "記你講過停低。而家繼續等，定推門？講清楚。",
-        "你提過未準備好。停低等等，定推門入去？"
-      ].concat(pool.filter(function (l) { return /停|等/.test(l); })), recent);
-      return w || steer;
-    }
-    if (detail === "enter") {
-      var e = pickAnti([
-        "你頭先提過推門。而家推門入去，定仲停低？",
-        "記你講過入去。推門入去，定停低等等？",
-        "你提過開門。推定停，講清楚。"
-      ].concat(pool.filter(function (l) { return /推|入|門/.test(l); })), recent);
-      return e || steer;
-    }
-    if (detail === "memory") {
-      return pickAnti(pool, recent) || ("頭先嗰句我聽到。" + (steer ? steer : "推定停？"));
-    }
-    // Door-ish goal but non-door detail: still prefer steer over door MEM_NUDGE alone
     var mem = pickAnti(pool, recent);
     if (mem && replyHasGoalAction(mem, goal)) return mem;
-    return (mem ? mem.replace(/[。．.\s]+$/, "") + "。" : "") + (steer || "");
+    return joinAckSteer(pref || "頭先嗰句我聽到", steer || "推門入去，定停低等等？");
+  }
+
+  var MIX_WORD = {
+    enter_door: "入去",
+    wait: "停低",
+    agree: "應承",
+    refuse: "走",
+    flirt: "靠近",
+    challenge: "頂真",
+    ask_want: "問我",
+    off_topic: "講開第二樣",
+    apologize: "道歉",
+    ask_memory: "提頭先",
+    greet: "打招呼"
+  };
+
+  function mixedLead(pair, strategy, recent) {
+    var a = MIX_WORD[pair[0]] || "一樣";
+    var b = MIX_WORD[pair[1]] || "另一樣";
+    var leads;
+    if (pair[0] === "off_topic") {
+      leads = [
+        "你講開第二樣又想" + b + "，你而家揀",
+        "你又講開又想" + b + "，你話我知",
+        "第二樣同" + b + "一齊嚟，你而家講"
+      ];
+    } else if (pair[1] === "off_topic") {
+      leads = [
+        "你又想" + a + "又講開第二樣，你而家揀",
+        "你想" + a + "又跳開，你話我知",
+        a + "同第二樣一齊嚟，你而家講"
+      ];
+    } else {
+      leads = [
+        "你一句講咗兩樣，又想" + a + "又想" + b + "，你而家揀",
+        "你又想" + a + "又想" + b + "，你話我知",
+        "兩樣我都聽到，" + a + "同" + b + "，你而家講",
+        "你同時想" + a + "同" + b + "，你而家揀一樣"
+      ];
+    }
+    if (strategy === "pressure") {
+      leads = leads.map(function (l) { return l.replace("你而家", "你仲要"); });
+    } else if (strategy === "callout") {
+      leads = leads.map(function (l) { return l.replace("你而家揀", "你而家直接揀").replace("你話我知", "你直接話我知"); });
+    }
+    return pickAnti(leads, recent) || leads[0];
+  }
+
+  function blockStackedDoor(reply, goal) {
+    var steer = goalSteerPhrase(goal);
+    if (!hasOwnAsk(goal)) return reply || steer;
+    var ask = goal.ask ? String(goal.ask).trim() : "";
+    var core = String(ask || steer).replace(/[？?。．!\s]+$/g, "");
+    var leaked = ask.indexOf("推門") < 0 && /推門入去/.test(String(reply || ""));
+    var missing = core && String(reply || "").indexOf(core) < 0;
+    if (!leaked && !missing && reply && !SCOLD_RE.test(reply) && questionCount(reply) <= 1) return reply;
+    return joinAckSteer("你而家揀", steer || ask || "你話我知下一步。");
   }
 
   function decide(input) {
@@ -394,6 +569,19 @@
     var maxMisses = goal.maxMisses || 3;
     var memory = input.memory || (state && state.chatMemory) || [];
 
+    var userText = intent.text || input.text || input.userText || "";
+    var mixed = (intent.mixed && intent.mixed.length >= 2) ? intent.mixed.slice() : detectMixed(userText);
+    if (mixed.length >= 2) {
+      id = "mixed";
+      intent = {
+        id: "mixed",
+        text: userText,
+        score: intent.score,
+        fault: "mixed",
+        mixed: mixed
+      };
+    }
+
     if (isSuccess(id, goal)) {
       return {
         strategy: "close",
@@ -402,23 +590,27 @@
         showChoices: false,
         thought: null,
         missCount: 0,
-        resetMisses: true
+        resetMisses: true,
+        intentId: id,
+        fault: ""
       };
     }
 
     var nextMiss = missCount + 1;
     var strategy = strategyFor(nextMiss, maxMisses, id);
 
-    var userText = intent.text || input.text || input.userText || "";
-    var nonsense = looksNonsense(userText) || id === "unclear" && looksNonsense(userText);
-    if (nonsense && id !== "enter_door" && id !== "wait" && id !== "refuse" && id !== "ask_want" && id !== "agree") {
-      // keep miss escalation; never dump literary / CS lines for empty meaning
-      if (id === "off_topic") id = "unclear";
-      nonsense = true;
+    var nonsense = !!faultOf(userText);
+    if (nonsense && id !== "enter_door" && id !== "wait" && id !== "refuse" && id !== "ask_want" && id !== "agree" && id !== "mixed") {
+      id = "unclear";
     }
 
-    var kind = kindOf(id, userText, nonsense);
+    var kind = kindOf(id, userText, nonsense, intent);
     var reply = composeFresh(kind, strategy, goal, recent);
+    if (kind === "mixed" && mixed.length >= 2) {
+      reply = withFaultMark("mixed", joinAckSteer(mixedLead(mixed, strategy, recent), steerText(goal)));
+    } else {
+      reply = withFaultMark(kind, reply);
+    }
 
     // Light memory: one clause, same single ask. Skip if that line was just said.
     try {
@@ -438,11 +630,11 @@
       reply = joinAckSteer("我唔做客服", csSteer || L.CS_BLOCK_REPLY || "你話我知下一步。");
     }
 
+    reply = blockStackedDoor(reply, goal);
+    if (SCOLD_RE.test(reply || "")) reply = blockStackedDoor("", goal);
+
+    // CHAT-FIRST: typing advances the scene. Never unhide gold choice buttons.
     var showChoices = false;
-    if (id === "ask_want") showChoices = true;
-    if (nextMiss >= 2) showChoices = true;
-    if (nextMiss >= maxMisses) showChoices = true;
-    if (strategy === "callout") showChoices = true;
 
     var thought = null;
     if (id === "ask_want" || nextMiss === 1) {
@@ -459,7 +651,8 @@
       thought: thought,
       missCount: nextMiss,
       resetMisses: false,
-      intentId: id
+      intentId: id,
+      fault: kind
     };
   }
 
@@ -479,6 +672,9 @@
   var api = {
     decide: decide,
     looksNonsense: looksNonsense,
+    faultOf: faultOf,
+    detectMixed: detectMixed,
+    detectFamilies: detectFamilies,
     hasWrongAck: hasWrongAck,
     reactToWrong: reactToWrong,
     getGoal: getGoal,
@@ -486,7 +682,7 @@
     isOptional: isOptional,
     applyMissToState: applyMissToState,
     goalSteerPhrase: goalSteerPhrase,
-    version: "human-step-20261022"
+    version: "plain-step-20261205"
   };
 
   global.GuidePolicy = api;

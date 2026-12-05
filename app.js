@@ -3237,7 +3237,7 @@ const BEAT_LOOK_WORD = {
 };
 
 const BEAT_FALLBACK = {
-  corridor: { cold: "你喺走廊，衫仲齊，有事就講清楚。", wary: "你企喺門邊，講短句就得。", warmer: "我喺走廊聽住，你講。", sharp: "你喺走廊，快啲講完。" },
+  corridor: { cold: "你話我知你而家做邊樣。", wary: "你而家講你想做邊樣。", warmer: "我聽住，你話我知你而家做邊樣。", sharp: "你直接講你而家做邊樣。" },
   office: { cold: "你喺枱邊，有事就講清楚。", wary: "你喺枱邊，講短句就得。", warmer: "我喺枱邊聽住，你講。", sharp: "你喺枱邊，快啲講完。" },
   desk: { cold: "你喺枱邊，有事就講清楚。", wary: "你喺檔前，講短句就得。", warmer: "我喺枱邊聽住，你講。", sharp: "你喺檔前，交得出先算。" },
   roof: { cold: "你喺天台，衫濕咗，講完就返入。", wary: "風大，你講短句就得。", warmer: "我喺天台聽住，你講。", sharp: "你喺天台，講完就返入。" },
@@ -3377,23 +3377,27 @@ function lineFitsBeat(line, beat) {
   return true;
 }
 
+function sceneAskSpoken() {
+  try {
+    const node = currentStoryNode();
+    const goal = node && node.sceneGoal;
+    if (goal && goal.ask && String(goal.ask).trim()) return String(goal.ask).trim();
+    if (typeof GuidePolicy !== "undefined" && GuidePolicy.goalSteerPhrase && goal) {
+      const ask = GuidePolicy.goalSteerPhrase(goal);
+      if (ask) return String(ask).trim();
+    }
+  } catch (eAsk) {}
+  return "";
+}
+
 function beatFallback(beat, tone) {
-  const b = beat || beatProfile(null);
+  const ask = sceneAskSpoken();
   const t = tone || state.chatTone || "cold";
-  if (b.look === "dark") {
-    const bank = { cold: "燈關住，我喺度，你講清楚。", wary: "燈關住，你講短句就得。", warmer: "燈關住，我喺度聽住，你講。", sharp: "燈關住，你快啲講完。" };
-    return bank[t] || bank.cold;
+  if (ask) {
+    const lead = t === "warmer" ? "我聽住，你而家揀" : t === "sharp" ? "你直接揀" : "你而家揀";
+    return lead + "：" + ask;
   }
-  if (b.look === "rain") {
-    const bank = { cold: "衫濕咗，你講清楚你想點。", wary: "雨未停，你講短句就得。", warmer: "雨聲度我聽住，你講。", sharp: "雨未停，你快啲講完。" };
-    return bank[t] || bank.cold;
-  }
-  if (b.look === "open") {
-    const bank = { cold: "領口未扣，你講清楚你想點。", wary: "領口未扣，你講短句就得。", warmer: "領口未扣，我喺度聽住，你講。", sharp: "領口未扣，你快啲講完。" };
-    return bank[t] || bank.cold;
-  }
-  const pack = BEAT_FALLBACK[b.place] || BEAT_FALLBACK.office;
-  return pack[t] || pack.cold;
+  return "你話我知你而家做邊樣。";
 }
 
 function isBareStamp(clause) {
@@ -3415,10 +3419,31 @@ function isTelegraphic(line) {
   return false;
 }
 
+function plainSpoken(line) {
+  let s = String(line || "").trim();
+  if (!s) return s;
+  if (/走廊(?:仲)?開住/.test(s)) {
+    return "尾班已經關咗門，你仲可以當無事行過，定入房聽佢講。";
+  }
+  s = s.replace(/(?:走廊|枱邊|天台|酒廊|茶水間|電梯|會議室|窗邊|樓梯|聽筒)。(?:衫仍齊|衫仲齊|領口未扣|燈關住|衫濕)。/g, "");
+  s = s.replace(/(^|。)(?:走廊|枱邊|天台|酒廊|茶水間|電梯|會議室|窗邊|樓梯|聽筒)。/g, "$1");
+  s = s.replace(/衫仍齊|衫仲齊|領口未扣|燈關住/g, "");
+  s = s.replace(/(^|。)(?:我唔猜(?:你意思)?|再講一次|返主題|下一句要實|聽唔明|最後一次|亂打唔算|亂碼收起)[。，]/g, "$1");
+  s = s.replace(/[，,]{2,}/g, "，").replace(/^[，。\s]+/, "").replace(/。{2,}/g, "。").replace(/\s{2,}/g, " ").trim();
+  const core = s.replace(/[。！？?\s，,]/g, "");
+  if (!core || /^(我聽到|我聽到你|我聽到你揀|我聽到你講|你好|哈囉|嗯|啊|哦|講|吓)$/.test(core)) {
+    const ask = sceneAskSpoken();
+    if (ask) return "我聽到你講，你而家揀：" + ask;
+    return "我聽到你講，你話我知你而家做邊樣。";
+  }
+  if (!/[。！？?]$/.test(s)) s += "。";
+  return s;
+}
+
 function ensureComplete(line) {
   let s = String(line || "").trim();
   s = s.replace(/^(?:走廊|枱邊|天台|酒廊|茶水間|電梯|會議室|窗邊)。(?:衫仍齊|衫仲齊|領口未扣|燈關住|衫濕)。/g, "");
-  s = s.replace(/(?:^|。)走廊。衫仍齊。/g, "$1");
+  s = s.replace(/(^|。)走廊。衫仍齊。/g, "$1");
   const fixes = [
     [/距離。而家。/g, "而家唔好再行近，我要你同我保持距離。"],
     [/距離。立刻。/g, "你而家退返半步，同我保持距離。"],
@@ -3434,17 +3459,11 @@ function ensureComplete(line) {
   fixes.forEach((row) => {
     s = s.replace(row[0], row[1]);
   });
-  return s.replace(/^[。\s]+/, "").replace(/。{2,}/g, "。").trim();
+  s = s.replace(/^[。\s]+/, "").replace(/。{2,}/g, "。").trim();
+  return plainSpoken(s);
 }
 
-function placeClause(beat) {
-  const b = beat || {};
-  const place = BEAT_PLACE_WORD[b.place] || "";
-  if (b.look === "dark") return "燈關住，我喺度";
-  if (b.look === "rain") return place ? ("我喺" + place + "，衫濕咗") : "衫濕咗，我喺度";
-  if (b.look === "open") return place ? ("我喺" + place + "，領口未扣") : "領口未扣，我喺度";
-  if (b.look === "dressed" && place) return "我喺" + place + "，衫仲齊";
-  if (place) return "我喺" + place;
+function placeClause(_beat) {
   return "";
 }
 
@@ -3477,6 +3496,9 @@ function weavePlaceOnce(out, beat) {
 }
 
 function glueBeat(line, beat) {
+  if (/走廊(?:仲)?開住/.test(String(line || ""))) {
+    return "尾班已經關咗門，你仲可以當無事行過，定入房聽佢講。";
+  }
   const b = beat || beatProfile(null);
   const tone = state.chatTone || "cold";
   const raw = ensureComplete(String(line || "").trim());
@@ -3487,7 +3509,7 @@ function glueBeat(line, beat) {
     if (lineFitsBeat(p, b)) kept.push(p);
   });
   let out = ensureComplete(kept.join(""));
-  if (!out) out = beatFallback(b, tone);
+  if (!out || (parts.length !== kept.length && !/你/.test(out))) out = beatFallback(b, tone);
   if (b.tags.call && out.indexOf("聽筒") < 0 && out.indexOf("通話") < 0 && out.indexOf("聽筒度") < 0) {
     out = "我喺聽筒度，" + out.replace(/^[，。\s]+/, "");
   }
@@ -5827,22 +5849,20 @@ function updateChatHint(bucket, advanced) {
     : null;
   const free = !!(node && node.freeChat);
   let line = "";
+  const askLine = sceneAskSpoken();
+  const step = askLine ? ("你而家揀：" + askLine) : "你話我知你而家做邊樣。";
   if (advanced) {
-    line = "……門後。繼續。";
+    line = "我聽到，你跟住落去。";
   } else if (free && state.freeChatChoicesVisible) {
-    line = "……門把就喺度。你推，定停？";
+    line = step;
   } else if (bucket && !isOffTopicBucket(bucket)) {
-    line = free
-      ? "……門就喺前面。"
-      : (streak >= 2 ? "……好。望住主題。" : "……嗯。");
-  } else if (streak >= 4) {
-    line = free ? "……夠喇。門——定你仲喺度拖？" : "……夠喇。推門——定講工作。";
+    line = step;
   } else if (streak >= 2) {
-    line = "……仲喺度拖？";
+    line = "你仲未揀，" + step;
   } else if (streak === 1) {
-    line = free ? "……偏咗。門就喺前面。" : "……偏咗。門、檔——定你想留。";
+    line = "你講開咗，" + step;
   } else if (free) {
-    line = "……走廊。門就喺前面。";
+    line = step;
   } else {
     // non-freeChat idle: keep story thought, do not overwrite with system tone
     restoreNodeThought();
@@ -5917,7 +5937,7 @@ function unlockFreeChatChoices(_reason) {
   /* portrait-first: mark unlocked for intent fallback, but never show gold MC */
   state.freeChatChoicesVisible = true;
   setChoicesDeferred(true);
-  setThoughtVoice("……門把就喺度。你推，定停？");
+  setThoughtVoice(sceneAskSpoken() ? ("你而家揀：" + sceneAskSpoken()) : "你話我知你而家做邊樣。");
   return true;
 }
 

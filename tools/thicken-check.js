@@ -105,9 +105,9 @@ expect(corridor.look === "dressed", "n0 look " + corridor.look);
 expect(!api.lineFitsBeat("天台風大。講完返入。", corridor), "rooftop line allowed in corridor");
 var glued = api.glueBeat("天台風大。講完返入。", corridor);
 expect(glued.indexOf("天台") < 0, "glue kept 天台: " + glued);
-expect(glued.indexOf("走廊") >= 0, "glue missed 走廊: " + glued);
-expect(glued.indexOf("衫仍齊") >= 0 || glued.indexOf("衫仲齊") >= 0, "glue missed costume: " + glued);
-expect(glued.indexOf("走廊。衫") < 0, "stamp prefix: " + glued);
+expect(glued.indexOf("衫仍齊") < 0 && glued.indexOf("衫仲齊") < 0, "costume stamp leaked: " + glued);
+expect(glued.indexOf("走廊。") < 0, "stamp prefix: " + glued);
+expect(/話我知|而家|揀/.test(glued), "glue had no next step: " + glued);
 var gluedAgain = api.glueBeat("你再講多一句。", corridor);
 expect(gluedAgain.indexOf("我喺走廊") < 0 && gluedAgain.indexOf("走廊。") < 0, "stamp repeated: " + gluedAgain);
 
@@ -118,7 +118,7 @@ expect(dark.look === "dark" || dark.look === "open", "n5 look " + dark.look);
 expect(!api.lineFitsBeat("走廊燈仲亮。你唔好裝睇唔到。", dark), "bright corridor lamp in dark beat");
 var darkGlue = api.glueBeat("天台。你好。", dark);
 expect(darkGlue.indexOf("天台") < 0, "dark beat kept 天台: " + darkGlue);
-expect(darkGlue.indexOf("燈關住") >= 0 || darkGlue.indexOf("領口未扣") >= 0, "dark/open costume missing: " + darkGlue);
+expect(darkGlue.indexOf("燈關住") < 0 && darkGlue.indexOf("領口未扣") < 0, "state stamp leaked: " + darkGlue);
 
 state.storyId = "sam";
 state.story.id = "sam";
@@ -128,8 +128,8 @@ expect(roof.place === "roof", "roof place " + roof.place);
 expect(roof.look === "rain", "roof look " + roof.look);
 var roofGlue = api.glueBeat("走廊。講。", roof);
 expect(roofGlue.indexOf("走廊") < 0, "roof kept 走廊: " + roofGlue);
-expect(roofGlue.indexOf("天台") >= 0, "roof missing 天台: " + roofGlue);
-expect(roofGlue.indexOf("衫濕") >= 0, "roof missing wet costume: " + roofGlue);
+expect(roofGlue.indexOf("衫濕") < 0 && roofGlue.indexOf("衫仍齊") < 0, "roof costume stamp: " + roofGlue);
+expect(/話我知|而家|揀/.test(roofGlue), "roof glue had no next step: " + roofGlue);
 
 state.storyId = "alex";
 state.story.id = "alex";
