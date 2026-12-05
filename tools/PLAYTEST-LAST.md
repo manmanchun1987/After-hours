@@ -1,6 +1,6 @@
 # Fake-AI auto-playtest
 
-- When: **2026-12-05 15:09:10 HKT**
+- When: **2026-12-05 15:19:01 HKT**
 - Seed: `42`
 - Engines: IntentEngine `colloq-mix-20261205` · GuidePolicy `plain-step-20261205` · GuideLines `plain-step-20261205`
 - Result: **351 PASS** / **0 FAIL** / 351 turns · human-avg **100** · warn-turns 0
@@ -31,7 +31,7 @@ _none_
 | PASS | unclear | "……" | `unclear` | pressure | 100 | "你淨係打咗標點，你再打點，你話我知：推門入去，定停低等等？" |
 | PASS | nonsense | "哈哈" | `unclear` | callout | 100 | "你笑完，你而家講呢步：推門入去，定停低等等？" |
 | PASS | nonsense | "asdf" | `unclear` | callout | 100 | "我未睇明你打乜，你而家換一句我睇得明嘅：推門入去，定停低等等？" |
-| PASS | nonsense | "kkkk" | `unclear` | callout | 100 | "我未睇明你打乜，我仍然未明，你直接話我知：推門入去，定停低等等？" |
+| PASS | nonsense | "kkkk" | `unclear` | callout | 100 | "我未睇明你打乜，我仲未明，你直接話我知：推門入去，定停低等等？" |
 | PASS | off_topic | "今日天氣點" | `off_topic` (want `off_topic`) | callout | 100 | "第二樣到此先，你而家揀：推門入去，定停低等等？" |
 | PASS | off_topic | "食咗飯未" | `off_topic` (want `off_topic`) | callout | 100 | "你講開第二樣，你而家只講呢一步：推門入去，定停低等等？" |
 | PASS | mixed | "想入又未敢停低認位先" | `mixed` (want `mixed`) | callout | 100 | "你一句講咗兩樣，你同時想入去同停低，你而家直接揀一樣：推門入去，定停低等等？" |
@@ -72,7 +72,7 @@ _none_
 | PASS | unclear | "嗯" | `unclear` | pressure | 100 | "你講得太闊，你再短，你話我知：應承聽，定問清楚，定停低？" |
 | PASS | unclear | "……" | `unclear` | callout | 100 | "一串點跳過，你而家話我知：應承聽，定問清楚，定停低？" |
 | PASS | nonsense | "哈哈" | `unclear` | callout | 100 | "笑先放低，你而家揀：應承聽，定問清楚，定停低？" |
-| PASS | nonsense | "asdf" | `unclear` | callout | 100 | "我未睇明你打乜，我仍然未明，你直接話我知：應承聽，定問清楚，定停低？" |
+| PASS | nonsense | "asdf" | `unclear` | callout | 100 | "我未睇明你打乜，我仲未明，你直接話我知：應承聽，定問清楚，定停低？" |
 | PASS | nonsense | "kkkk" | `unclear` | callout | 100 | "我未睇明你打乜，你而家講一句我跟到嘅：應承聽，定問清楚，定停低？" |
 | PASS | off_topic | "今日天氣點" | `off_topic` (want `off_topic`) | callout | 100 | "你講開第二樣，你而家只講呢一步：應承聽，定問清楚，定停低？" |
 | PASS | off_topic | "食咗飯未" | `off_topic` (want `off_topic`) | callout | 100 | "你講開第二樣，你帶開完，你而家直接講：應承聽，定問清楚，定停低？" |
@@ -124,7 +124,7 @@ _none_
 | PASS | kaomoji | "(^_^)" | `unclear` | callout | 100 | "你打完符號，你而家揀：應承繼續改，定問清楚，定坐近啲？" |
 | PASS | punct | "？？？" | `unclear` | callout | 100 | "你淨係打咗標點，你打完點，你而家揀：應承繼續改，定問清楚，定坐近啲？" |
 | PASS | laugh | "哈哈哈哈" | `unclear` | callout | 100 | "你笑完直接講：應承繼續改，定問清楚，定坐近啲？" |
-| PASS | keyboard | "asdfjkl;" | `unclear` | callout | 100 | "我未睇明你打乜，我仍然未明，你直接話我知：應承繼續改，定問清楚，定坐近啲？" |
+| PASS | keyboard | "asdfjkl;" | `unclear` | callout | 100 | "我未睇明你打乜，我仲未明，你直接話我知：應承繼續改，定問清楚，定坐近啲？" |
 | PASS | vague | "隨便啦" | `unclear` | callout | 100 | "你講得太闊，你而家講窄一句：應承繼續改，定問清楚，定坐近啲？" |
 | PASS | vague | "都可以" | `unclear` | callout | 100 | "你講得太闊，我未捉到，你直接揀：應承繼續改，定問清楚，定坐近啲？" |
 | PASS | half | "我想" | `unclear` | callout | 100 | "你句嘢未講完，你而家講完整一句：應承繼續改，定問清楚，定坐近啲？" |
@@ -167,7 +167,7 @@ _none_
 | PASS | kaomoji | "(^_^)" | `unclear` | callout | 100 | "你打完符號，你而家揀：應承傾，定再近，定問清楚？" |
 | PASS | punct | "？？？" | `unclear` | callout | 100 | "你淨係打咗標點，你打完點，你而家揀：應承傾，定再近，定問清楚？" |
 | PASS | laugh | "哈哈哈哈" | `unclear` | callout | 100 | "你笑完直接講：應承傾，定再近，定問清楚？" |
-| PASS | keyboard | "asdfjkl;" | `unclear` | callout | 100 | "我未睇明你打乜，我仍然未明，你直接話我知：應承傾，定再近，定問清楚？" |
+| PASS | keyboard | "asdfjkl;" | `unclear` | callout | 100 | "我未睇明你打乜，我仲未明，你直接話我知：應承傾，定再近，定問清楚？" |
 | PASS | vague | "隨便啦" | `unclear` | callout | 100 | "你講得太闊，你而家講窄一句：應承傾，定再近，定問清楚？" |
 | PASS | vague | "都可以" | `unclear` | callout | 100 | "你講得太闊，我未捉到，你直接揀：應承傾，定再近，定問清楚？" |
 | PASS | half | "我想" | `unclear` | callout | 100 | "你句嘢未講完，你而家講完整一句：應承傾，定再近，定問清楚？" |
@@ -200,7 +200,7 @@ _none_
 | PASS | unclear | "嗯" | `unclear` | pressure | 100 | "你講得太闊，你再短，你話我知：應承睇卡，定問清楚，定再近？" |
 | PASS | unclear | "……" | `unclear` | callout | 100 | "一串點跳過，你而家話我知：應承睇卡，定問清楚，定再近？" |
 | PASS | nonsense | "哈哈" | `unclear` | callout | 100 | "笑先放低，你而家揀：應承睇卡，定問清楚，定再近？" |
-| PASS | nonsense | "asdf" | `unclear` | callout | 100 | "我未睇明你打乜，我仍然未明，你直接話我知：應承睇卡，定問清楚，定再近？" |
+| PASS | nonsense | "asdf" | `unclear` | callout | 100 | "我未睇明你打乜，我仲未明，你直接話我知：應承睇卡，定問清楚，定再近？" |
 | PASS | nonsense | "kkkk" | `unclear` | callout | 100 | "我未睇明你打乜，你而家講一句我跟到嘅：應承睇卡，定問清楚，定再近？" |
 | PASS | off_topic | "今日天氣點" | `off_topic` (want `off_topic`) | callout | 100 | "你講開第二樣，你而家只講呢一步：應承睇卡，定問清楚，定再近？" |
 | PASS | off_topic | "食咗飯未" | `off_topic` (want `off_topic`) | callout | 100 | "你講開第二樣，你帶開完，你而家直接講：應承睇卡，定問清楚，定再近？" |
@@ -242,7 +242,7 @@ _none_
 | PASS | unclear | "嗯" | `unclear` | pressure | 100 | "你講得太闊，你再短，你話我知：接麵應承，定問清楚，定坐低？" |
 | PASS | unclear | "……" | `unclear` | callout | 100 | "一串點跳過，你而家話我知：接麵應承，定問清楚，定坐低？" |
 | PASS | nonsense | "哈哈" | `unclear` | callout | 100 | "笑先放低，你而家揀：接麵應承，定問清楚，定坐低？" |
-| PASS | nonsense | "asdf" | `unclear` | callout | 100 | "我未睇明你打乜，我仍然未明，你直接話我知：接麵應承，定問清楚，定坐低？" |
+| PASS | nonsense | "asdf" | `unclear` | callout | 100 | "我未睇明你打乜，我仲未明，你直接話我知：接麵應承，定問清楚，定坐低？" |
 | PASS | nonsense | "kkkk" | `unclear` | callout | 100 | "我未睇明你打乜，你而家講一句我跟到嘅：接麵應承，定問清楚，定坐低？" |
 | PASS | off_topic | "今日天氣點" | `off_topic` (want `off_topic`) | callout | 100 | "你講開第二樣，你而家只講呢一步：接麵應承，定問清楚，定坐低？" |
 | PASS | off_topic | "食咗飯未" | `off_topic` (want `off_topic`) | callout | 100 | "你講開第二樣，你帶開完，你而家直接講：接麵應承，定問清楚，定坐低？" |
@@ -286,7 +286,7 @@ _none_
 | PASS | unclear | "嗯" | `unclear` | pressure | 100 | "你講得太闊，你再短，你話我知：返工位當食完，定跟去，定問清楚？" |
 | PASS | unclear | "……" | `unclear` | callout | 100 | "一串點跳過，你而家話我知：返工位當食完，定跟去，定問清楚？" |
 | PASS | nonsense | "哈哈" | `unclear` | callout | 100 | "笑先放低，你而家揀：返工位當食完，定跟去，定問清楚？" |
-| PASS | nonsense | "asdf" | `unclear` | callout | 100 | "我未睇明你打乜，我仍然未明，你直接話我知：返工位當食完，定跟去，定問清楚？" |
+| PASS | nonsense | "asdf" | `unclear` | callout | 100 | "我未睇明你打乜，我仲未明，你直接話我知：返工位當食完，定跟去，定問清楚？" |
 | PASS | nonsense | "kkkk" | `unclear` | callout | 100 | "我未睇明你打乜，你而家講一句我跟到嘅：返工位當食完，定跟去，定問清楚？" |
 | PASS | off_topic | "今日天氣點" | `off_topic` (want `off_topic`) | callout | 100 | "你講開第二樣，你而家只講呢一步：返工位當食完，定跟去，定問清楚？" |
 | PASS | off_topic | "食咗飯未" | `off_topic` (want `off_topic`) | callout | 100 | "你講開第二樣，你帶開完，你而家直接講：返工位當食完，定跟去，定問清楚？" |

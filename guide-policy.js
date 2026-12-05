@@ -536,7 +536,7 @@
       ];
     }
     if (strategy === "pressure") {
-      leads = leads.map(function (l) { return l.replace("你而家", "你仍然要"); });
+      leads = leads.map(function (l) { return l.replace("你而家", "你仲要"); });
     } else if (strategy === "callout") {
       leads = leads.map(function (l) { return l.replace("你而家揀", "你而家直接揀").replace("你話我知", "你直接話我知"); });
     }

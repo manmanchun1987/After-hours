@@ -17,85 +17,59 @@
   var KEY_SYNONYMS = P.KEY_SYNONYMS;
   var ACCEPTANCE_SOFT = P.ACCEPTANCE_SOFT;
 
+  var PLAIN_NEXT = "你話我知你而家做邊樣。";
+
   var ASK_WANT_REPLIES = {
     cold: [
-      "你問我想點。門喺你面前：推門入去，定停低等等？",
-      "我想你自己決定。推門入去，定停低？",
-      "唔使我教。推門入去，定你話停低。",
-      "我點想唔緊要。你企喺門口。",
-      "想我點？先對準門把。",
-      "你問『應該』——答案就兩個。",
-      "教你？推門。定停低。",
-      "走廊兩個選項。清楚未？"
+      "你問我想點，" + PLAIN_NEXT,
+      "你想我話你知，" + PLAIN_NEXT,
+      PLAIN_NEXT
     ],
     wary: [
-      "你問我想點——想我代你推？",
-      "應該點做？門開住。",
-      "指引一次：入去，或停。",
-      "你要我講句？推。",
-      "點算？唔好晃門口。",
-      "想清楚。然後手按門。",
-      "你問『你想點』——我想你決定。",
-      "答案唔喺我嘴。喺門把。"
+      "你問緊下一步，" + PLAIN_NEXT,
+      "你想我教，" + PLAIN_NEXT,
+      PLAIN_NEXT
     ],
     warmer: [
-      "……你問我想。我想你入嚟。",
-      "推門。或停低望我一眼。",
-      "……指引？門把凉。你手熱就推。",
-      "你問應該——答案近門口。",
-      "……想我點？近啲。入。",
-      "點樣先？先唔好走。",
-      "……我等你推。或等你停低講。",
-      "……我想你入。其餘你講。"
+      "你問我點，我聽住，" + PLAIN_NEXT,
+      "你想我講，" + PLAIN_NEXT,
+      PLAIN_NEXT
     ],
     sharp: [
-      "最後一次。你問我想點——推門入去，定停低等等？",
-      "夠問。門喺度：推門入去，定停低？",
-      "而家就要你答。推門入去，定停低等等？",
-      "唔好再問我。推門入去，定你話停低。",
-      "選邊樣。推門入去，定停低等等？",
-      "我唔再解釋。推門入去，定停低？",
-      "短答。推門入去，定停低等等？",
-      "而家。推門入去，定停低等等？"
+      "你問完，" + PLAIN_NEXT,
+      "你想我話你知，" + PLAIN_NEXT,
+      PLAIN_NEXT
     ]
   };
 
   var OFF_TOPIC_REPLIES = {
     cold: [
-      "走廊唔傾呢啲。門就喺度。",
-      "無關。你企喺門口——推，定停？",
-      "今晚唔講天氣同飯。對準門。",
-      "我唔做客服。你想入，就推。",
-      "題外話留返聽朝。而家——門。"
+      "你講開第二樣，" + PLAIN_NEXT,
+      "你跳咗去另一樣，" + PLAIN_NEXT,
+      PLAIN_NEXT
     ],
     wary: [
-      "你岔開——想拖？門仲開住。",
-      "講完未？手按門，或企定。",
-      "我記下你迴避。門把凉。",
-      "離題一次。下次我當你退。",
-      "正事係入唔入。其餘收起。"
+      "你仲係講開第二樣，" + PLAIN_NEXT,
+      "另一樣我聽到，" + PLAIN_NEXT,
+      PLAIN_NEXT
     ],
     warmer: [
-      "……你打岔。難得，但我望住門。",
-      "題外？可憐。推門再講。",
-      "……哼。你躲。門唔會替你決定。",
-      "想傾天？入嚟先。走廊監住。",
-      "……一句離題。跟住——推，定停？"
+      "你講開咗，我聽到，" + PLAIN_NEXT,
+      "第二樣先放低，" + PLAIN_NEXT,
+      PLAIN_NEXT
     ],
     sharp: [
-      "最後一次。離題收起——推門入去，定停低等等？",
-      "夠喇。而家唔傾呢啲。推門入去，定停低？",
-      "閒話到此。推門入去，定停低等等？",
-      "我唔聽閒話。推門入去，定你話停低。",
-      "而家就要答。推門入去，定停低等等？"
+      "你講開第二樣，" + PLAIN_NEXT,
+      "你而家返嚟呢步，" + PLAIN_NEXT,
+      PLAIN_NEXT
     ]
   };
 
   var ASK_WANT_THOUGHTS = [
-    "……你問我想要乜。門把仲凉。",
-    "佢喺問界線。定問許可。",
-    "想要？先對準門。",
-    "……指引唔喺嘴——喺門把。"
+    "佢問我想點，等佢自己講。",
+    "佢問緊下一步。",
+    "等佢話我知做邊樣。",
+    "佢問完，等佢揀。"
   ];
 
   function norm(text) {
@@ -640,37 +614,37 @@
     }
     if (id === "apologize") {
       return pickFrom([
-        "道歉我收下。而家：推門入去，定停低等等？",
-        "對唔住我聽到。推門入去，定停低？",
-        "唔使客套。推門入去，定你話停低。"
+        "道歉我收下，" + PLAIN_NEXT,
+        "對唔住我聽到，" + PLAIN_NEXT,
+        PLAIN_NEXT
       ], recent);
     }
     if (id === "challenge") {
       return pickFrom([
-        "頂嘴我收到。而家：推門入去，定停低等等？",
-        "你挑戰我，我聽到。推門入去，定停低？",
-        "膽大。先答呢步：推門入去，定停低等等？"
+        "頂嘴我收到，" + PLAIN_NEXT,
+        "你挑戰我，我聽到，" + PLAIN_NEXT,
+        PLAIN_NEXT
       ], recent);
     }
     if (id === "flirt") {
       return pickFrom([
-        "想近我聽到。而家：推門入去，定停低等等？",
-        "心急我知。推門入去，定停低？",
-        "呢句夠膽。先答：推門入去，定停低等等？"
+        "想近我聽到，" + PLAIN_NEXT,
+        "心急我知，" + PLAIN_NEXT,
+        PLAIN_NEXT
       ], recent);
     }
     if (id === "greet") {
       return pickFrom([
-        "你好。人到就答呢步：推門入去，定停低等等？",
-        "見到你。而家：推門入去，定停低？",
-        "招呼收到。推門入去，定停低等等？"
+        "你好，人到就講，" + PLAIN_NEXT,
+        "見到你，" + PLAIN_NEXT,
+        PLAIN_NEXT
       ], recent);
     }
     if (id === "refuse") {
       return pickFrom([
-        "你想走我聽到。走之前：推門入去，定停低等等？",
-        "唔得我收到。而家：推門入去，定停低？",
-        "你話唔，我聽到。推門入去，定停低等等？"
+        "你想走我聽到，" + PLAIN_NEXT,
+        "唔得我收到，" + PLAIN_NEXT,
+        PLAIN_NEXT
       ], recent);
     }
     if (id === "ask_memory") {
@@ -680,22 +654,16 @@
       var filler = /^(嗯|啊|哦|噢|呃|吓|咩話|唔明|huh|eh|um|hmm)[？?！!。.…]*$/i.test(String(classified.text || "").trim());
       if (filler) {
         return pickFrom([
-          "嗯一聲未夠。推門入去，定停低等等？",
-          "我聽到聲，未聽到決定。推門入去，定停低？",
-          "呢句太短。推門入去，定停低等等？",
-          "你係未聽明。推門入去，定停低等等？"
+          "你呢句太短，" + PLAIN_NEXT,
+          "你淨係出咗聲，" + PLAIN_NEXT,
+          PLAIN_NEXT
         ], recent);
       }
-      if (isCorridor(ctx.node)) {
-        return pickFrom([
-          "聽唔明。而家：推門入去，定停低等等？",
-          "呢句無意思。推門入去，定停低？",
-          "亂打唔算。推門入去，定停低等等？",
-          "我聽唔明。推門入去，定停低等等？",
-          "無內容。推門入去，定停低？"
-        ], recent);
-      }
-      return null;
+      return pickFrom([
+        "我未睇明你打乜，" + PLAIN_NEXT,
+        "你講得太闊，" + PLAIN_NEXT,
+        PLAIN_NEXT
+      ], recent);
     }
     return null;
   }
@@ -834,9 +802,9 @@
               steerG = global.GuidePolicy.goalSteerPhrase(node.sceneGoal) || "";
             }
           } catch (eSteer) {}
-          var replyG = decision.reply || steerG || "你話我知下一步。";
+          var replyG = decision.reply || steerG || PLAIN_NEXT;
           if (/(有什麼可以幫|很樂意為你|AI助手|語言模型)/i.test(replyG) || (/客服/.test(replyG) && !/唔做客服/.test(replyG))) {
-            replyG = "我唔做客服。" + (steerG || "你話我知下一步。");
+            replyG = "我唔做客服。" + PLAIN_NEXT + (steerG || "");
           }
           await emitBot(replyG);
           try { if (typeof AudioEngine !== "undefined") AudioEngine.sfxTransition(); } catch (eg2) {}
@@ -895,16 +863,22 @@
 
         var streak = (typeof state !== "undefined" && state.offTopicStreak) || 1;
         if (streak >= 2 && typeof setThoughtVoice === "function") {
-          setThoughtVoice(streak >= 4 ? "……再離題，當你退。" : "……你打岔。門仲開住。");
+          setThoughtVoice("你講開第二樣，等佢話我知做邊樣。");
         }
         if (streak >= 3 && typeof unlockFreeChatChoices === "function") {
           unlockFreeChatChoices("off_topic_escalate");
         }
 
         var reply2 = pickReply(classified, { node: node, state: typeof state !== "undefined" ? state : null, tone: currentTone() })
-          || "你講開第二樣，你話我知你而家做邊樣。";
+          || ("你講開第二樣，" + PLAIN_NEXT);
         if (/(有什麼可以幫|很樂意為你|AI助手|語言模型)/i.test(reply2) || (/客服/.test(reply2) && !/唔做客服/.test(reply2))) {
-          reply2 = "我唔做客服。門——推定停。";
+          var ask2 = "";
+          try {
+            if (node && node.sceneGoal && global.GuidePolicy && typeof global.GuidePolicy.goalSteerPhrase === "function") {
+              ask2 = global.GuidePolicy.goalSteerPhrase(node.sceneGoal) || "";
+            }
+          } catch (eAsk2) {}
+          reply2 = "我唔做客服。" + PLAIN_NEXT + ask2;
         }
         await emitBot(reply2);
         try { if (typeof AudioEngine !== "undefined") AudioEngine.sfxTransition(); } catch (e6) {}

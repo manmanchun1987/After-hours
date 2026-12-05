@@ -5858,7 +5858,7 @@ function updateChatHint(bucket, advanced) {
   } else if (bucket && !isOffTopicBucket(bucket)) {
     line = step;
   } else if (streak >= 2) {
-    line = "你仍然未揀，" + step;
+    line = "你仲未揀，" + step;
   } else if (streak === 1) {
     line = "你講開咗，" + step;
   } else if (free) {
