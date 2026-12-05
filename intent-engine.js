@@ -248,6 +248,17 @@
     };
   }
 
+  function isPlayerVague(text) {
+    var t = String(text || "").replace(/\s+/g, "").replace(/[？?！!。．.…~～]/g, "");
+    return /^(嗯|啊|哦|噢|呃|吓|咩話|唔明|huh|eh|um|hmm|隨便啦?|都可以|都得|唔知|唔知點|咩呀|看下|睇下)$/i.test(t);
+  }
+
+  function isPlayerHalf(text) {
+    var t = String(text || "").trim();
+    if (!t || t.length > 18) return false;
+    return /^(我想|或者我|或者|如果|可能|唔知點|看下先|睇下先|等等我|呃我想|我想講|我覺得|um+)[。．.…？?！!]*$/i.test(t);
+  }
+
   function classify(text, ctx) {
     ctx = ctx || {};
     var raw = String(text || "").trim();
@@ -257,9 +268,41 @@
     var bestScore = 0;
     var detail = {};
 
-    // Garbage stays unclear. Real short speech is not garbage (see GuidePolicy.looksNonsense).
-    if (looksNonsense(raw)) {
-      return packResult("unclear", 0.1, raw, { unclear: 0.1 }, ["nonsense"]);
+    var original = raw;
+    if (P.foldHomophone) raw = P.foldHomophone(raw);
+
+    // Non-speech stays unclear, tagged so the guide can name it without scolding.
+    var earlyFault = "";
+    if (global.GuidePolicy && typeof global.GuidePolicy.faultOf === "function") {
+      earlyFault = global.GuidePolicy.faultOf(original) || "";
+    } else if (looksNonsense(original)) {
+      earlyFault = "keyboard";
+    }
+    if (earlyFault) {
+      var faultRow = packResult("unclear", 0.1, original, { unclear: 0.1 }, [earlyFault]);
+      faultRow.fault = earlyFault;
+      return faultRow;
+    }
+
+    var families = [];
+    if (global.GuidePolicy && typeof global.GuidePolicy.detectFamilies === "function") {
+      families = global.GuidePolicy.detectFamilies(raw) || [];
+    }
+    if (families.length >= 2) {
+      var mixedRow = packResult("mixed", 1.4, original, {}, families);
+      mixedRow.fault = "mixed";
+      mixedRow.mixed = families.slice();
+      return mixedRow;
+    }
+    if (!families.length && isPlayerVague(raw)) {
+      var vagueRow = packResult("unclear", 0.2, original, { unclear: 0.2 }, ["vague"]);
+      vagueRow.fault = "vague";
+      return vagueRow;
+    }
+    if (!families.length && isPlayerHalf(raw)) {
+      var halfRow = packResult("unclear", 0.2, original, { unclear: 0.2 }, ["half"]);
+      halfRow.fault = "half";
+      return halfRow;
     }
 
     // Exact colloquial / mixed lines win before the loose pattern soup.
@@ -552,8 +595,35 @@
     return list[recent.length % list.length];
   }
 
+  function guideDecision(classified, ctx) {
+    var node = ctx && ctx.node;
+    var goal = node && node.sceneGoal;
+    if (!goal || !global.GuidePolicy || typeof global.GuidePolicy.decide !== "function") return null;
+    var ask = goal.ask && String(goal.ask).trim();
+    var hints = goal.hints || {};
+    var hinted = false;
+    var hk;
+    for (hk in hints) {
+      if (Object.prototype.hasOwnProperty.call(hints, hk) && String(hints[hk] || "").trim()) hinted = true;
+    }
+    if (!ask && !hinted) return null;
+    return global.GuidePolicy.decide({
+      intent: classified,
+      text: classified && classified.text,
+      sceneGoal: goal,
+      node: node,
+      state: ctx.state,
+      missCount: (ctx.state && ctx.state.guideMissCount) || 0
+    });
+  }
+
   function pickReply(classified, ctx) {
     ctx = ctx || {};
+    var guided = guideDecision(classified, ctx);
+    if (guided) {
+      if (guided.advance) return null;
+      if (guided.reply) return guided.reply;
+    }
     var tone = toneOf(ctx);
     var recent = (ctx.state && ctx.state.recentBotReplies) || [];
     var streak = (ctx.state && ctx.state.offTopicStreak) || 0;
@@ -799,7 +869,7 @@
         if (typeof state !== "undefined") state.offTopicStreak = 0;
 
         var reply = pickReply(classified, { node: node, state: typeof state !== "undefined" ? state : null, tone: currentTone() })
-          || "推定停。門把就喺度。";
+          || "你話我知你而家做邊樣。";
         await emitBot(reply);
         try { if (typeof AudioEngine !== "undefined") AudioEngine.sfxTransition(); } catch (e3) {}
         if (typeof state !== "undefined") state.chatBusy = false;
@@ -832,7 +902,7 @@
         }
 
         var reply2 = pickReply(classified, { node: node, state: typeof state !== "undefined" ? state : null, tone: currentTone() })
-          || "走廊唔傾呢啲。推，定停？";
+          || "你講開第二樣，你話我知你而家做邊樣。";
         if (/(有什麼可以幫|很樂意為你|AI助手|語言模型)/i.test(reply2) || (/客服/.test(reply2) && !/唔做客服/.test(reply2))) {
           reply2 = "我唔做客服。門——推定停。";
         }
@@ -915,7 +985,7 @@
     install: install,
     selfCheckSoft: selfCheckSoft,
     ACCEPTANCE_SOFT: ACCEPTANCE_SOFT,
-    version: "colloq1"
+    version: "colloq-mix-20261205"
   };
 
   global.IntentEngine = api;
