@@ -3800,7 +3800,26 @@ function playerFacingReply(userText, intentId, guideReply) {
   if (isAiAsk(text) || matchBucket(text) === "ai_ask") {
     return speakFrom(linesForBeat("ai_ask", syncChatTone()), "ai_ask", { skipFact: true });
   }
-  if (isSilence(text) || matchBucket(text) === "silence") {
+  // Guided scene: the guide line already names what happened and says this node's
+  // next step in one spoken sentence. Spoken banks here dropped the ask and read
+  // like a cold stamp (「草稿先。」「門關好。」), so keep the guide line.
+  // Silence and flirt / boundary keep their own character lines (checked below).
+  const guidedMiss = (() => {
+    const g = String(guideReply || "").trim();
+    if (!g) return "";
+    const node = currentStoryNode();
+    if (!node || !node.sceneGoal) return "";
+    return g;
+  })();
+  const silenceInput = isSilence(text) || matchBucket(text) === "silence";
+  const boundaryInput = id === "flirt" || isBoundaryText(text) || BOUNDARY_BUCKETS[matchBucket(text)];
+  if (guidedMiss && !silenceInput && !boundaryInput) {
+    let out = ensureComplete(guidedMiss);
+    out = out.replace(/仍然/g, "仲");
+    if (out && !/[。！？?]$/.test(out)) out += "。";
+    return out;
+  }
+  if (silenceInput) {
     return speakFrom(linesForBeat("silence", syncChatTone()), "silence", { skipFact: true });
   }
   if (id === "flirt" || isBoundaryText(text) || BOUNDARY_BUCKETS[matchBucket(text)]) {

@@ -48,6 +48,8 @@
     if (!compact) return false;
     if (/^(.)\1{3,}$/.test(compact) && !/^(哈|呵|嘻|嘿|哼|哇|咯)+$/.test(compact)) return true;
     if (/^(..)\1{2,}$/.test(compact) && compact.length >= 6 && !/[\u4e00-\u9fff]/.test(compact)) return true;
+    // Real short English a player types (yep, pretty, type) is not a keyboard mash.
+    if (/^(?:ok|okay|okla|hi|hey|hello|yo|yes|yeah|yep|yup|no|nah|nope|bye|huh|what|why|wait|go|stop|sure|fine|next|open|enter|push|door|hmm|um|uh|eh|oh|thx|thanks|thank|pls|please|sorry|help|skip|lol|nice|cool|good|well|yes+|no+|k|kk|continue|agree|agreed|maybe|later|letsgo|goin|comein|repeat|wtf|omg)$/i.test(compact)) return false;
     if (/^[asdfjkl;]+$/i.test(compact) || /^[qwertyuiop]+$/i.test(compact) || /^[zxcvbnm]+$/i.test(compact)) return true;
     if (/^(kk|kkk|kkkk|www|wwww)+$/i.test(compact)) return true;
     if (compact.length <= 1) {
@@ -57,7 +59,7 @@
     }
     if (/^[a-z0-9'’]+$/i.test(compact)) {
       var folded = compact.toLowerCase().replace(/['’]/g, "");
-      if (/^(ok|okay|oklah|okla|hi|hey|hello|yo|yes|yeah|yep|no|nah|nope|bye|huh|what|wait|go|stop|sure|fine|next|open|enter|push|door|hmm|um|uh|eh|oh)$/.test(folded)) {
+      if (/^(ok|okay|oklah|okla|hi|hey|hello|yo|yes|yeah|yep|yup|no|nah|nope|bye|huh|what|why|wait|go|stop|sure|fine|next|open|enter|push|door|hmm|um|uh|eh|oh|thx|thanks|pls|help|skip|nice|cool|good|well)$/.test(folded)) {
         return false;
       }
       if (!/[aeiou]/i.test(folded)) return true;
@@ -222,7 +224,13 @@
     off_topic: /講開|另一樣|第二樣/,
     filler: /太短|出咗聲/,
     confuse: /太闊|未講到/,
-    nonsense: /未睇明|睇唔清|對唔上|笑/
+    nonsense: /未睇明|睇唔清|對唔上|笑/,
+    continue: /跟住|繼續|落去|下一步/,
+    thanks: /多謝|唔該/,
+    delegate: /你自己|交返|推返/,
+    skip: /跳過|跳/,
+    number: /數字|號碼/,
+    tired: /攰|眼瞓|肚餓/
   };
   var FAULT_PREFIX = {
     empty: "你未打字",
@@ -237,7 +245,13 @@
     off_topic: "你講開第二樣",
     filler: "你呢句太短",
     confuse: "你講得太闊",
-    nonsense: "我未睇明你打乜"
+    nonsense: "我未睇明你打乜",
+    continue: "你想跟住落去",
+    thanks: "你講多謝",
+    delegate: "你想交返俾我揀",
+    skip: "你想跳過",
+    number: "你淨係打咗個字母或者數字",
+    tired: "你話攰"
   };
 
   function withFaultMark(kind, line) {
@@ -279,7 +293,20 @@
     return "";
   }
 
+  function phraseKind(text) {
+    var compact = String(text || "").replace(/\s+/g, "").replace(/[。．.…？?！!，,]/g, "").toLowerCase();
+    if (/^(?:然後呢?|之後呢?|跟住呢?|繼續呢|goon|andthen|接下來|跟住點)$/i.test(compact)) return "continue";
+    if (/^(?:多謝|唔該晒|thankyou|thanks|thx|ty)(?:晒)?(?:你)?$/i.test(compact)) return "thanks";
+    if (/^(?:你話事|你決定|你揀|由你|你幫我揀)(?:啦|喇|囉|呀|啊)?$/i.test(compact)) return "delegate";
+    if (/^(?:跳過|skip|略過)$/i.test(compact)) return "skip";
+    if (/^(?:\d{1,2}|[a-d])$/.test(compact)) return "number";
+    if (/^(?:我好攰|好攰|攰|我攰|好眼瞓|眼瞓|肚餓|我肚餓)(?:呀|啊|喇|啦)?$/.test(compact)) return "tired";
+    return "";
+  }
+
   function kindOf(id, text, nonsense, intent) {
+    var phrased = phraseKind(text);
+    if (phrased && id !== "mixed") return phrased;
     var stamped = intent && intent.fault;
     if (stamped) return stamped;
     var nonSpeech = faultOf(text);
@@ -299,7 +326,13 @@
     if (id === "apologize") return "apologize";
     var compact = String(text || "").replace(/\s+/g, "").replace(/[。．.…？?！!]/g, "");
     if (/^(我想|或者我|或者|如果|可能|唔知點)$/.test(compact)) return "half";
-    if (/^(嗯|啊|哦|噢|呃|吓|咩話|唔明|huh|eh|um|hmm|隨便啦?|都可以|都得|唔知)$/i.test(compact)) return "vague";
+    if (/^(?:然後呢?|之後呢?|跟住呢?|繼續呢|goon|andthen|whennext|接下來|跟住點)$/i.test(compact)) return "continue";
+    if (/^(?:多謝|唔該晒|thankyou|thanks|thx|ty)(?:晒)?(?:你)?$/i.test(compact)) return "thanks";
+    if (/^(?:你話事|你決定|你揀|由你|你幫我揀|你決定啦|你話事啦)(?:啦|喇|囉|呀|啊)?$/i.test(compact)) return "delegate";
+    if (/^(?:跳過|skip|略過)$/i.test(compact)) return "skip";
+    if (/^(?:\d{1,2}|[a-dA-D])$/.test(compact)) return "number";
+    if (/^(?:我好攰|好攰|攰|攰呀|我攰|好眼瞓|眼瞓|肚餓|我肚餓|好肚餓)(?:呀|啊|喇|啦)?$/.test(compact)) return "tired";
+    if (/^(嗯|嗯嗯|啊|哦|喔|噢|呃|吓|咩話|唔明|huh|eh|um|hmm|隨便啦?|都可以|都得|唔知|唔知呀|點知|係囉|係咩|真係)$/i.test(compact)) return "vague";
     if (id === "unclear") return compact.length <= 4 ? "vague" : "confuse";
     return "generic";
   }

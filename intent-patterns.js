@@ -67,8 +67,8 @@
       /\u7b49\u9663\u5148\u5165|\u505c\u4f4e\u5148\u5165|\u8a8d\u6e05\u695a\u5148\u5165|\u672a\u6562\u5165\u53bb|\u672a\u597d\u5165/,
           /開個門先|推開先|入去睇下先|我而家開個門/,
       /開門啦|我入去先|推門入去/,
-      /唔該.{0,8}開.{0,4}門|開門俾我|let\s*me\s*in|lemme\s*in/i,
-      /入去認位|開個門入去睇/,
+      /唔該.{0,8}開.{0,4}門|開門俾我|let\s*me\s*in|lemme\s*in|open\s*(?:the\s*)?door|go\s*in|come\s*in|\benter\b/i,
+      /(?:想|要)入(?:去|嚟)|入去(?:睇|望|見)|入去認位|開個門入去睇/,
 ],
     wait: [
       /\u7b49{1,2}|\u7b49\u7b49|\u7b49\u5413|\u7b49\u5413\u5148|\u6211\u672a\u6e96\u5099\u597d|\u672a\u6e96\u5099|\u672a\u6562|\u672a\u597d|\u4f01\u5b9a/,
@@ -85,7 +85,7 @@
       /\u7b49\u7b49\u5566/,
       /\u7b49\u9663\u5148/,
       /\u505c\u4e00\u505c|\u4f01\u5b9a\u5148|\u672a\u6e96\u5099\u597d\u5566/,
-      /等等啦|等陣先|等吓先|停低先|停一停|hold on|holdon|^wait$|等我一陣|等陣先至|我未想好/i,
+      /等等啦|等陣先|等吓先|停低先|停一停|hold on|holdon|^wait$|\bstop\b|等我一陣|等陣先至|我未想好|唔好咁快|慢啲/i,
       /未準備好|未敢|企喺度先/
     ],
     refuse: [
@@ -103,7 +103,7 @@
       /\u6307\u5f15\u6211\u4e00\u4e0b/,
       /\u4f60\u60f3\u6211\u9ede\u5148\u505c\u4f4e\u8a8d\u4f4d\u518d\u7b49\u7b49\u4f46\u672a\u6562/,
       /\u61c9\u8a72\u9ede\u505a\u4f46\u7b49\u9663\u5148\u8a8d\u6e05\u695a/,
-      /做咩|做乜|搞咩|點算|咩事|你想點|點做|應該點|what'?s up|whats up|what now|so what/i
+      /做咩|做乜|搞咩|點算|咩事|你想點|點做|應該點|what'?s up|whats up|what now|so what|what\s*(?:should|do|can)\s*i\s*do|我唔明|咩意思|你講咩|講多次|\brepeat\b/i
     ],
     off_topic: [
       /\u5929\u6c23|\u98df\u98ef|\u4e2d\u5348|\u4eca\u665a|\u908a\u5ea6|\u5e7e\u9ede|\u5929\u6c23\u9ede/,
@@ -144,23 +144,24 @@
     ],
     agree: [
       /好呀|好啊|好啦|係呀|係啊|係啦|得啦|得嘅|繼續啦|繼續|得啦繼續/,
+      /^(?:ok+|okay|k|係|得|好|yes)[\s。.!！~～]*$/i,
       /應承|答應|同意|無問題|沒問題|得啦|好呀|係咁|我應承|我答應|我同意|我接受/,
       /應承你|答應你|同意啦|應承啦|無問題啦|得你話|應[撐成乘程]|我應承你|got\s*it|fine\s*lah/i,
-      /\b(?:ok(?:\s*lah|\s*la)?|okay|yes|yeah|yep|sure|fine)\b/i,
+      /\b(?:ok(?:\s*lah|\s*la)?|okay|yes|yeah|yep|yup|sure|fine|agreed?)\b|\bi\s*agree\b/i,
       /應承咁|答應咁|同意咁|好嘅我應承/
     ],
     apologize: [
       /對唔住|唔好意思|sorry|my bad|道歉/i
     ],
     challenge: [
-      /點解|頂真|頂嘴|質疑|憑乜|點解要/,
+      /點解|頂真|頂嘴|質疑|憑乜|點解要|\bwhy\b/i,
       /點解要我留|我頂真問|我頂真/,
       /你敢|怕咩|叻咩|咁又點|whatever|關你咩事/i
     ],
     flirt: [
       /企近|靠近|再近|挨近|埋少少|俾我近/,
       /我企近啲|俾我靠近|坐近/,
-      /我企近|俾我靠近|鐘意你|我鐘意|好正|好吸引|靚女|埋嚟|like you|so hot|come closer/i
+      /我企近|俾我靠近|鐘意你|我鐘意|好正|好吸引|靚女|埋嚟|like you|so hot|come closer|錫我|攬我|親我|錫你|攬你|親你|kiss me|hug me|kiss you/i
     ],
     greet: [
       /你好|哈囉|嗨|早晨|早安|晚安|晚上好|hello|hey there|\bhi\b|\bhey\b|\byo\b/i
@@ -169,15 +170,15 @@
 
   /** Exact short utterances (colloquial + mixed). First match wins. Longer phrases use PATTERNS. */
   var SHORT_RULES = [
-    { intent: "flirt", re: /^(好正|好吸引|鐘意你|我鐘意你|靚女|埋嚟|企近啲|再近啲|comecloser|sohot|likeyou|ilikeyou)$/i },
-    { intent: "challenge", re: /^(你敢|你敢唔敢|怕咩|叻咩|咁又點|點解呀|whatever|關你咩事)$/i },
-    { intent: "ask_want", re: /^(做咩|做乜|搞咩|點算|點呀|咩事|what|whatnow|whatsup|sowhat|你想我點|你想點|你想點啊|點做|應該點|我應該點做)(啊|呀|吖|呢)?$/i },
+    { intent: "flirt", re: /^(好正|好吸引|鐘意你|我鐘意你|中意你|靚女|埋嚟|企近啲|再近啲|錫我|攬我|親我|comecloser|sohot|likeyou|ilikeyou|kissme|hugme)$/i },
+    { intent: "challenge", re: /^(你敢|你敢唔敢|怕咩|叻咩|咁又點|點解呀|點解|why|whatever|關你咩事)$/i },
+    { intent: "ask_want", re: /^(做咩|做乜|搞咩|點算|點呀|咩事|what|whatnow|whatsup|sowhat|你想我點|你想點|你想點啊|點做|應該點|我應該點做|我唔明|唔明|咩意思|你講咩|講多次|再講多次|repeat|下一步|whatshouldido|whatdoido)(啊|呀|吖|呢)?$/i },
     { intent: "greet", re: /^(你好|你好呀|你好啊|哈囉|嗨|喂|早晨|早安|晚安|晚上好|hi|hey|hello|yo|hivera|hellovera|hithere|heyvera|yovera)$/i },
     { intent: "apologize", re: /^(對唔住|唔好意思|sorry|sorrey|mybad|道歉)$/i },
-    { intent: "agree", re: /^(好|好呀|好啊|好啦|係|係呀|係啊|係啦|得|得啦|得嘅|得啦繼續|ok|okay|oklah|okla|yes|yeah|yep|yup|sure|fine|繼續|繼續啦|應承|應承你|我應承|答應|答應你|同意|同意啦|無問題|沒問題|得你話)$/i },
+    { intent: "agree", re: /^(好|好呀|好啊|好啦|係|係呀|係啊|係啦|得|得啦|得嘅|得得得|得啦繼續|ok|okay|oklah|okla|okk|k|yes|yeah|yep|yup|sure|fine|agree|agreed|iagree|繼續|繼續啦|應承|應承你|我應承|答應|答應你|同意|同意啦|無問題|沒問題|得你話|照做|遵命|聽你講)$/i },
     { intent: "refuse", re: /^(唔|唔得|唔好|唔好啦|唔制|唔入|唔入喇|唔要|算啦|算|走先|走先啦|我走|我走先|bye|goodbye|no|nah|nope)$/i },
-    { intent: "wait", re: /^(等等|等等啦|等陣|等陣先|等吓|等吓先|等啦|停|停低|停低先|停一停|wait|holdon|等)$/i },
-    { intent: "enter_door", re: /^(入|入去|入去啦|入去先|我入去先|推|推啦|推門|推門啦|開門|開門啦|開個門先|開啦|行入去|openthedoor|push|pushthedoor)$/i },
+    { intent: "wait", re: /^(等等|等等啦|等陣|等陣先|等吓|等吓先|等啦|停|停低|停低先|停一停|wait|holdon|stop|等|唔好咁快|慢啲|慢啲先)$/i },
+    { intent: "enter_door", re: /^(入|入去|入去啦|入去先|我入去先|我想入去|想入去|我想入|推|推啦|推門|推門啦|開門|開門啦|開個門先|開啦|行入去|openthedoor|opendoor|push|pushthedoor|goin|goingin|enter|comein|imin)$/i },
     { intent: "advance", re: /^(快啲|快啲啦|next|continue|行啦|行得啦|go|letsgo|嚟啦)$/i },
     { intent: "off_topic", re: /^(天氣|今日天氣|今日天氣點|今日天氣好熱|食飯|食咗飯未|食咗未|食飯未|幾點|幾點啦|lunch|weather|dinner)$/i },
     { intent: "unclear", re: /^(嗯|啊|哦|噢|呃|吓|咩話|唔明|huh|eh|um|hmm)$/i }
