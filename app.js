@@ -3770,6 +3770,28 @@ function guidanceLine(guideReply) {
   return speakFrom(heads.map((h) => h + "，" + ask), "guide-ask", { skipFact: true });
 }
 
+// Silence and flirt keep their own character line, then add this node's own
+// next step, unless that step is the n0 door line (thicken-check: never dump
+// 「推門入去，定停低等等」 on silence / like-you).
+function withNodeAsk(line) {
+  const out = String(line || "").trim();
+  const node = currentStoryNode();
+  const goal = node && node.sceneGoal;
+  if (!out || !goal || !goal.ask) return out;
+  const ask = String(goal.ask).trim();
+  const core = ask.replace(/[？?。．!\s]+$/g, "");
+  if (!core || core.indexOf("推門入去，定停低等等") >= 0) return out;
+  if (out.indexOf(core) >= 0) return out;
+  const head = out.replace(/[。．！!？?\s]+$/g, "");
+  const cast = getCastId();
+  const voice = cast === "morgan" ? "你講俾我聽" : cast === "sam" ? "你答我" : "你話我知";
+  let joined;
+  if (/定/.test(core) && !/^你/.test(core)) joined = head + "，" + voice + "係" + ask;
+  else joined = head + "，" + ask;
+  if ((joined.match(/[？?]/g) || []).length > 1) return out;
+  return joined.replace(/仍然/g, "仲");
+}
+
 function playerFacingReply(userText, intentId, guideReply) {
   const text = String(userText || "").trim();
   const id = intentId || "";
@@ -3820,7 +3842,7 @@ function playerFacingReply(userText, intentId, guideReply) {
     return out;
   }
   if (silenceInput) {
-    return speakFrom(linesForBeat("silence", syncChatTone()), "silence", { skipFact: true });
+    return withNodeAsk(speakFrom(linesForBeat("silence", syncChatTone()), "silence", { skipFact: true }));
   }
   if (id === "flirt" || isBoundaryText(text) || BOUNDARY_BUCKETS[matchBucket(text)]) {
     const via = matchBucket(text);
@@ -3828,7 +3850,7 @@ function playerFacingReply(userText, intentId, guideReply) {
     const beat = beatProfile(currentStoryNode());
     const pool = [];
     for (let n = 0; n < 8; n++) pool.push(boundaryAck(bucket, beat));
-    return speakFrom(pool, bucket, { skipFact: true });
+    return withNodeAsk(speakFrom(pool, bucket, { skipFact: true }));
   }
   if (/簡報|報告/.test(text)) {
     return speakFrom(briefingLine(briefingPageFrom(text) || lastBriefingPage()), "topic:簡報", { skipFact: true });

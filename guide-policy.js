@@ -194,7 +194,43 @@
     if (!steer) return ack + "。";
     if (steer.indexOf(ack) >= 0) return steer;
     if (SCOLD_RE.test(ack)) ack = "你而家揀";
-    return ack + "：" + steer;
+    return joinSpoken(ack, steer);
+  }
+
+  // Spoken join: one plain sentence, no colon list marker.
+  var sayCast = "alex";
+  var greetText = "";
+  var greetSteer = "";
+  function castOf(input) {
+    var st = (input && input.state) || {};
+    var sid = st.storyId || (st.story && st.story.id) || "";
+    if (sid === "morgan" || sid === "sam" || sid === "alex") return sid;
+    var nid = String((input && input.node && input.node.id) || "");
+    if (/^(m\d|ending_m|e[A-Z])/.test(nid)) return "morgan";
+    if (/^(s\d|ending_s|s[A-Z])/.test(nid)) return "sam";
+    return "alex";
+  }
+  var VOICE_ASK = {
+    alex: ["你話我知", "你直接話我知", "你而家話我知"],
+    morgan: ["你講俾我聽", "你講一句俾我聽", "你同我講"],
+    sam: ["你答我", "你講俾我知", "你答我呀"]
+  };
+  function joinSpoken(ack, steer) {
+    var core = steer.replace(/[。．！!？?\s]+$/g, "");
+    var end = steer.slice(core.length) || "。";
+    var voice = VOICE_ASK[sayCast] || VOICE_ASK.alex;
+    var v = voice[Math.abs(core.length + ack.length) % voice.length];
+    // drop the template tail (「…，你而家揀」) so the ask carries the next step
+    var a = ack.replace(/[，,\s]*(?:你而家|你再|你)?(?:直接)?(?:揀|話我知|講|講一句|揀一樣|揀返|話我知呢步)(?:呢步|一樣|一次|呢步講)?$/g, "").trim();
+    if (!a) a = ack;
+    a = a.replace(/[，,\s]+$/g, "");
+    if (/定/.test(core) && !/^你/.test(core)) {
+      return a + "，" + v + "係" + core + end;
+    }
+    if (/^你/.test(core) && /[？?]$/.test(steer) && !/[，,]/.test(a)) {
+      return a + "，" + v + "，" + core + end;
+    }
+    return a + "，" + core + end;
   }
 
   function ackPool(kind, strategy) {
@@ -262,6 +298,34 @@
     return prefix + "，" + line;
   }
 
+  function specialLead(kind, cast, strategy, recent) {
+    recent = recent || [];
+    var pick = function (arr) {
+      for (var i = 0; i < arr.length; i++) {
+        var cand = arr[(recent.length + i) % arr.length];
+        var full = joinAckSteer(cand, greetSteer);
+        if (!recent.some(function (r) { return String(r) === full || String(r) === full + "。"; })) return cand;
+      }
+      return arr[recent.length % arr.length];
+    };
+    if (kind === "greet") {
+      if (/靚|型|cute|handsome|pretty/i.test(greetText)) {
+        return cast === "sam" ? "你讚我，多謝你呀" : "你讚我，多謝你";
+      }
+      if (cast === "morgan") return pick(["你好，Elise 喺度", "哈囉，Elise 喺度", "你好呀，我喺度"]);
+      if (cast === "sam") return pick(["你好呀，我係 Sammi", "哈囉，我係 Sammi 呀", "你好呀，我喺度"]);
+      return pick(["你好，我係 Vera", "哈囉，我係 Vera", "你好，我喺度", "你好呀，Vera 喺度"]);
+    }
+    if (kind === "identity") {
+      if (cast === "morgan") return "我係 Elise";
+      if (cast === "sam") return "我係 Sammi 呀";
+      return "我係 Vera";
+    }
+    if (cast === "morgan") return "你想我幫你，我幫你講下一步";
+    if (cast === "sam") return "想我幫你呀，得，我話你知下一步";
+    return "你想我幫，我話你知下一步";
+  }
+
   function composeFresh(kind, strategy, goal, recent) {
     recent = recent || [];
     var pool = ackPool(kind, strategy);
@@ -293,6 +357,13 @@
     return "";
   }
 
+  function isIdentityAsk(c) {
+    return /^(?:你係邊個|你係邊個嚟|你係邊個呀|你叫咩名|你叫咩|你係咩人|你係乜嘢人|邊個嚟|whoareyou|who(?:'s|is)this)$/i.test(c);
+  }
+  function isHelpAsk(c) {
+    return /^(?:幫我|幫我啦|幫我呀|幫下手|幫幫手|你可以幫我嗎|可唔可以幫我|幫唔幫我|help|helpme|canuhelp)$/i.test(c);
+  }
+
   function phraseKind(text) {
     var compact = String(text || "").replace(/\s+/g, "").replace(/[。．.…？?！!，,]/g, "").toLowerCase();
     if (/^(?:然後呢?|之後呢?|跟住呢?|繼續呢|goon|andthen|接下來|跟住點)$/i.test(compact)) return "continue";
@@ -301,6 +372,9 @@
     if (/^(?:跳過|skip|略過)$/i.test(compact)) return "skip";
     if (/^(?:\d{1,2}|[a-d])$/.test(compact)) return "number";
     if (/^(?:我好攰|好攰|攰|我攰|好眼瞓|眼瞓|肚餓|我肚餓)(?:呀|啊|喇|啦)?$/.test(compact)) return "tired";
+    if (/^(?:嗯+|啊+|哦+|喔+|噢+|呃+|huh|eh|um+|hmm+)$/i.test(compact)) return "filler";
+    if (isIdentityAsk(compact)) return "identity";
+    if (isHelpAsk(compact)) return "help";
     return "";
   }
 
@@ -332,7 +406,10 @@
     if (/^(?:跳過|skip|略過)$/i.test(compact)) return "skip";
     if (/^(?:\d{1,2}|[a-dA-D])$/.test(compact)) return "number";
     if (/^(?:我好攰|好攰|攰|攰呀|我攰|好眼瞓|眼瞓|肚餓|我肚餓|好肚餓)(?:呀|啊|喇|啦)?$/.test(compact)) return "tired";
-    if (/^(嗯|嗯嗯|啊|哦|喔|噢|呃|吓|咩話|唔明|huh|eh|um|hmm|隨便啦?|都可以|都得|唔知|唔知呀|點知|係囉|係咩|真係)$/i.test(compact)) return "vague";
+    if (/^(?:嗯+|啊+|哦+|喔+|噢+|呃+|吓|huh|eh|um+|hmm+|hm|emm+)$/i.test(compact)) return "filler";
+    if (/^(咩話|唔明|隨便啦?|都可以|都得|唔知|唔知呀|點知|係囉|係咩|真係)$/i.test(compact)) return "vague";
+    if (isIdentityAsk(compact)) return "identity";
+    if (isHelpAsk(compact)) return "help";
     if (id === "unclear") return compact.length <= 4 ? "vague" : "confuse";
     return "generic";
   }
@@ -638,9 +715,14 @@
     }
 
     var kind = kindOf(id, userText, nonsense, intent);
+    sayCast = castOf(input);
+    greetText = String(userText || "");
+    greetSteer = steerText(goal);
     var reply = composeFresh(kind, strategy, goal, recent);
     if (kind === "mixed" && mixed.length >= 2) {
       reply = withFaultMark("mixed", joinAckSteer(mixedLead(mixed, strategy, recent), steerText(goal)));
+    } else if (kind === "greet" || kind === "identity" || kind === "help") {
+      reply = joinAckSteer(specialLead(kind, sayCast, strategy, recent), steerText(goal));
     } else {
       reply = withFaultMark(kind, reply);
     }
