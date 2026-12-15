@@ -222,9 +222,40 @@
     };
   }
 
+  var YES_SIDE = /(?:^|[^唔好])好(?![攰耐彩似滯悶驚])|應承|答應|同意|繼續|\b(?:ok|okay|yes|yeah|yep|sure|fine)\b/i;
+  var WAIT_SIDE = /等等|等陣|等吓|等一等|等我|停低|未準備|未敢|未諗好|唔好咁快|\bwait\b|hold\s*on|\bstop\b/i;
+  var ENTER_SIDE = /推門|開門|入去|入嚟|進去|想入|\bgo\s*in\b|\benter\b/i;
+  var LEAVE_SIDE = /唔入|想走|要走|走先|離開|唔要|算啦|\bno\b/i;
+
+  /** Yes + but + wait/leave, or enter + but + wait. Two wants, so mixed. */
+  function contrastFamilies(text) {
+    var t = String(text || "");
+    if (!/但|不過|然而|\bbut\b|\btho(?:ugh)?\b/i.test(t)) return [];
+    var yes = YES_SIDE.test(t.replace(/好攰|好耐|好彩|好似/g, ""));
+    var wait = WAIT_SIDE.test(t);
+    var enter = ENTER_SIDE.test(t) && !/唔入|未入/.test(t);
+    var leave = LEAVE_SIDE.test(t);
+    if (yes && wait) return ["agree", "wait"];
+    if (yes && leave) return ["agree", "refuse"];
+    if (enter && wait) return ["enter_door", "wait"];
+    return [];
+  }
+
+  /** 「入唔入好」「入定唔入」「推唔推門」「應唔應承」: the player is asking, not choosing. */
+  function hesitationFamilies(text) {
+    var t = String(text || "").replace(/\s+/g, "");
+    if (/入唔入|推唔推|開唔開|進不進|入定唔入|入定係唔入|去定唔去|應唔應承|答唔答應|繼續定唔繼續/.test(t)) {
+      if (/應唔應承|答唔答應|繼續定唔繼續/.test(t)) return ["agree", "refuse"];
+      return ["enter_door", "refuse"];
+    }
+    if (/等唔等|停唔停|等定唔等/.test(t)) return ["wait", "agree"];
+    return [];
+  }
+
   function isPlayerVague(text) {
     var t = String(text || "").replace(/\s+/g, "").replace(/[？?！!。．.…~～]/g, "");
-    return /^(嗯|啊|哦|噢|呃|吓|咩話|唔明|huh|eh|um|hmm|隨便啦?|都可以|都得|唔知|唔知點|咩呀|看下|睇下)$/i.test(t);
+    if (/^(?:你話事|你決定|你揀|由你|你話事啦|你決定啦|你幫我揀|你話我知你想點都得|唔知呀|點知|唔知點算|是但啦?|求其啦?|idk|dunno)(?:啦|喇|囉|呀|啊)?$/i.test(t)) return true;
+    return /^(嗯|嗯嗯|啊|哦|喔|噢|呃|吓|咩話|唔明|huh|eh|um|hmm|隨便啦?|都可以|都得|唔知|唔知點|咩呀|看下|睇下|係囉|係咩|真係|得得得?)$/i.test(t) && !/^(得得得)$/.test(t);
   }
 
   function isPlayerHalf(text) {
@@ -258,9 +289,22 @@
       return faultRow;
     }
 
+    // 「唔想繼續」「唔好應承」 is a no, not a yes.
+    if (/(?:唔想|唔好|唔會|唔使|唔願|不想|不要)\s*(?:繼續|應承|答應|同意)|\b(?:don'?t|do not|won'?t|not)\s+(?:want\s+to\s+)?(?:continue|agree)\b/i.test(raw)
+        && !/但|不過|but/i.test(raw)) {
+      return packResult("refuse", 1.6, original, { refuse: 1.6 }, ["negated_agree"]);
+    }
+
     var families = [];
     if (global.GuidePolicy && typeof global.GuidePolicy.detectFamilies === "function") {
       families = global.GuidePolicy.detectFamilies(raw) || [];
+    }
+    // 「ok but wait」「好，但我未準備好」: yes on one side, wait on the other → mixed.
+    var contrastMixed = contrastFamilies(raw);
+    if (contrastMixed.length >= 2) families = contrastMixed;
+    if (families.length < 2) {
+      var hes = hesitationFamilies(raw);
+      if (hes.length >= 2) families = hes;
     }
     if (families.length >= 2) {
       var mixedRow = packResult("mixed", 1.4, original, {}, families);
@@ -288,9 +332,11 @@
       return packResult(shortId, 2, raw, shortScores, [shortId]);
     }
 
+    // 「好攰」「好耐」 contains 好呀 once particles drop; tired / long-time is not a yes.
+    var scoreText = raw.replace(/好(?=攰|耐)/g, "幾");
     Object.keys(PATTERNS).forEach(function (id) {
-      var r = scorePatterns(raw, PATTERNS[id]);
-      var soft = scoreSoftLexicon(raw, id);
+      var r = scorePatterns(scoreText, PATTERNS[id]);
+      var soft = scoreSoftLexicon(scoreText, id);
       var combined = r.score + soft.score;
       scores[id] = combined;
       detail[id] = (r.hits || []).concat(soft.hits || []);
@@ -389,7 +435,8 @@
             if (nrm.indexOf(cKey) >= 0 || raw.indexOf(cKeys[ck]) >= 0) contentAgree = true;
           }
           if (cBucket === "leave" && cKey.length >= 2 && (nrm.indexOf(cKey) >= 0 || raw.indexOf(cKeys[ck]) >= 0)) {
-            contentRefuse = true;
+            // n0 stores the door choice under bucket "leave"; 入去 / 推門 there is enter, not refuse.
+            if (!/^(?:推門|推开门|推開門|開門|开门|入去|入嚟|進去|进去|推入|入門|入门)$/.test(cKey)) contentRefuse = true;
           }
         }
       }

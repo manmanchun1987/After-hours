@@ -711,7 +711,37 @@ var SHORT_PHRASES = [
   { text: "應撐", intent: "agree", human: true },
   { text: "我想入去又想停低", intent: "mixed", human: true },
   { text: "我應承但等陣先", intent: "mixed", human: true },
-  { text: "let me in但wait等陣", intent: "mixed", human: true }
+  { text: "let me in但wait等陣", intent: "mixed", human: true },
+  // Next round (2026-12-15): real player phrases — typos, English, 中英夾雜, hesitation, repeats.
+  { text: "我想入去", intent: "enter_door", human: true },
+  { text: "open door", intent: "enter_door", human: true },
+  { text: "go in", intent: "enter_door", human: true },
+  { text: "I agree", intent: "agree", human: true },
+  { text: "agreed", intent: "agree", human: true },
+  { text: "k", intent: "agree", human: true },
+  { text: "yep", intent: "agree", human: true },
+  { text: "得得得", intent: "agree", human: true },
+  { text: "應成", intent: "agree", human: true },
+  { text: "唔好咁快", intent: "wait", human: true },
+  { text: "stop", intent: "wait", human: true },
+  { text: "what should I do", intent: "ask_want", human: true },
+  { text: "我唔明", intent: "ask_want", human: true },
+  { text: "why", intent: "challenge", human: true },
+  { text: "錫我", intent: "flirt", human: true },
+  { text: "我想錫你", intent: "flirt", human: true },
+  { text: "ok but wait", intent: "mixed", human: true },
+  { text: "好 但我未準備好", intent: "mixed", human: true },
+  { text: "入定唔入好", intent: "mixed", human: true },
+  { text: "推唔推門", intent: "mixed", human: true },
+  { text: "我入定唔入", intent: "mixed", human: true },
+  { text: "唔想繼續", intent: "refuse", human: true },
+  { text: "然後呢", intent: null, human: true, replyHas: /跟住|繼續/ },
+  { text: "多謝", intent: null, human: true, replyHas: /多謝|唔該/ },
+  { text: "你話事", intent: null, human: true, replyHas: /你自己|代你揀/ },
+  { text: "跳過", intent: null, human: true, replyHas: /跳/ },
+  { text: "1", intent: null, human: true, replyHas: /數字|字母/ },
+  { text: "我好攰", intent: null, human: true, replyHas: /攰/ },
+  { text: "我好攰呀", intent: null, human: true, noAdvance: true }
 ];
 
 function resolveAdvanceExpect(success) {
@@ -768,7 +798,10 @@ function runShortScene(scene) {
     var warns = [];
     var advanced = !!(decision && decision.advance);
     var shouldAdvance = success.indexOf(expect) >= 0;
-    if (classified.id !== expect) fails.push("intent_hit");
+    if (row.intent && classified.id !== expect) fails.push("intent_hit");
+    if (row.noAdvance && advanced) fails.push("false_advance");
+    if (row.replyHas && !advanced && !row.replyHas.test(String(reply || ""))) fails.push("phrase_not_named");
+    if (!advanced && /仍然/.test(String(reply || ""))) fails.push("written_still");
     if (shouldAdvance && !advanced) fails.push("no_advance");
     if (!shouldAdvance && advanced) fails.push("false_advance");
     if (!advanced) {

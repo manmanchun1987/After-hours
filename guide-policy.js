@@ -48,6 +48,8 @@
     if (!compact) return false;
     if (/^(.)\1{3,}$/.test(compact) && !/^(哈|呵|嘻|嘿|哼|哇|咯)+$/.test(compact)) return true;
     if (/^(..)\1{2,}$/.test(compact) && compact.length >= 6 && !/[\u4e00-\u9fff]/.test(compact)) return true;
+    // Real short English a player types (yep, pretty, type) is not a keyboard mash.
+    if (/^(?:ok|okay|okla|hi|hey|hello|yo|yes|yeah|yep|yup|no|nah|nope|bye|huh|what|why|wait|go|stop|sure|fine|next|open|enter|push|door|hmm|um|uh|eh|oh|thx|thanks|thank|pls|please|sorry|help|skip|lol|nice|cool|good|well|yes+|no+|k|kk|continue|agree|agreed|maybe|later|letsgo|goin|comein|repeat|wtf|omg)$/i.test(compact)) return false;
     if (/^[asdfjkl;]+$/i.test(compact) || /^[qwertyuiop]+$/i.test(compact) || /^[zxcvbnm]+$/i.test(compact)) return true;
     if (/^(kk|kkk|kkkk|www|wwww)+$/i.test(compact)) return true;
     if (compact.length <= 1) {
@@ -57,7 +59,7 @@
     }
     if (/^[a-z0-9'’]+$/i.test(compact)) {
       var folded = compact.toLowerCase().replace(/['’]/g, "");
-      if (/^(ok|okay|oklah|okla|hi|hey|hello|yo|yes|yeah|yep|no|nah|nope|bye|huh|what|wait|go|stop|sure|fine|next|open|enter|push|door|hmm|um|uh|eh|oh)$/.test(folded)) {
+      if (/^(ok|okay|oklah|okla|hi|hey|hello|yo|yes|yeah|yep|yup|no|nah|nope|bye|huh|what|why|wait|go|stop|sure|fine|next|open|enter|push|door|hmm|um|uh|eh|oh|thx|thanks|pls|help|skip|nice|cool|good|well)$/.test(folded)) {
         return false;
       }
       if (!/[aeiou]/i.test(folded)) return true;
@@ -192,7 +194,238 @@
     if (!steer) return ack + "。";
     if (steer.indexOf(ack) >= 0) return steer;
     if (SCOLD_RE.test(ack)) ack = "你而家揀";
-    return ack + "：" + steer;
+    return joinSpoken(ack, steer);
+  }
+
+  // Spoken join: one plain sentence, no colon list marker.
+  var sayCast = "alex";
+  var greetText = "";
+  var greetSteer = "";
+  function castOf(input) {
+    var st = (input && input.state) || {};
+    var sid = st.storyId || (st.story && st.story.id) || "";
+    if (sid === "morgan" || sid === "sam" || sid === "alex") return sid;
+    var nid = String((input && input.node && input.node.id) || "");
+    if (/^(m\d|ending_m|e[A-Z])/.test(nid)) return "morgan";
+    if (/^(s\d|ending_s|s[A-Z])/.test(nid)) return "sam";
+    return "alex";
+  }
+  var VOICE_ASK = {
+    alex: ["你話我知", "你直接話我知", "你而家話我知"],
+    morgan: ["你講俾我聽", "你講一句俾我聽", "你同我講"],
+    sam: ["你答我", "你講俾我知", "你答我呀"]
+  };
+  function joinSpoken(ack, steer) {
+    var core = steer.replace(/[。．！!？?\s]+$/g, "");
+    var end = steer.slice(core.length) || "。";
+    var voice = VOICE_ASK[sayCast] || VOICE_ASK.alex;
+    var v = voice[Math.abs(core.length + ack.length) % voice.length];
+    // drop the template tail (「…，你而家揀」) so the ask carries the next step
+    var a = ack.replace(/[，,\s]*(?:你而家|你再|你)?(?:直接)?(?:揀|話我知|講|講一句|揀一樣|揀返|話我知呢步)(?:呢步|一樣|一次|呢步講)?$/g, "").trim();
+    if (!a) a = ack;
+    a = a.replace(/[，,\s]+$/g, "");
+    if (/定/.test(core) && !/^你/.test(core)) {
+      return a + "，" + v + "係" + core + end;
+    }
+    if (/^你/.test(core) && /[？?]$/.test(steer) && !/[，,]/.test(a)) {
+      return a + "，" + v + "，" + core + end;
+    }
+    return a + "，" + core + end;
+  }
+
+  // Round 3: the player-visible guided miss is ONE short spoken sentence.
+  // The old lead stacked a correction plus a menu glue ("你呢句太短，你而家用一句，
+  // 你直接話我知係…"), so the character now reacts briefly in their own voice and
+  // asks this node's own ask. Fault words the checks look for stay inside the
+  // spoken lead (未講到 / 講開第二樣 / 未打字 …).
+  var SPOKEN_LEAD = {
+    filler: {
+      alex: ["嗯，", "嗯，你未講到你想點，", "嗯一聲，"],
+      morgan: ["嗯，", "嗯，你未講到你想點，", "嗯，我聽到，"],
+      sam: ["嗯，", "嗯，你未講到想點呀，", "嗯一聲，"]
+    },
+    vague: {
+      alex: ["你咁講，你未講到你想點，", "你未講到你想點喎，", "你未講到你想點，"],
+      morgan: ["你咁講，你未講到你想點，", "你未講到你想點喎，", "你未講到你想點，"],
+      sam: ["你咁講，你未講到想點呀，", "你未講到想點喎，", "你未講到想點呀，"]
+    },
+    greet: {
+      alex: ["你好，我係 Vera，", "哈囉，我係 Vera，", "你好呀，Vera 喺度，", "哈囉，Vera 喺度，", "你好，Vera 喺度，"],
+      morgan: ["你好，Elise 喺度，", "哈囉，Elise 喺度，", "你好呀，我係 Elise，", "哈囉，我係 Elise，"],
+      sam: ["你好呀，我係 Sammi，", "哈囉，我係 Sammi 呀，", "你好呀，Sammi 喺度，", "哈囉，Sammi 喺度呀，"],
+    },
+    help: {
+      alex: ["得，你想點，", "得，我陪你諗，你想點，"],
+      morgan: ["得，我陪你，你想點，", "得，你想點，"],
+      sam: ["得呀，我陪你，你想點呀，", "得呀，你想點呀，"]
+    },
+    identity: {
+      alex: ["我係 Vera，", "我係 Vera，你上司，"],
+      morgan: ["我係 Elise，", "我記得你問過，我係 Elise，"],
+      sam: ["我係 Sammi 呀，", "我係 Sammi，你前輩呀，"]
+    },
+    empty: {
+      alex: ["你未打字喎，", "你仲未打字，"],
+      morgan: ["你未打字，", "你仲未打字喎，"],
+      sam: ["你未打字呀，", "你仲未打字喎，"]
+    },
+    emoji: {
+      alex: ["你淨係貼咗個表情，", "個表情我見到，"],
+      morgan: ["你淨係貼咗個表情，", "表情我見到，"],
+      sam: ["你淨係貼咗個表情呀，", "個表情我見到呀，"]
+    },
+    kaomoji: {
+      alex: ["你淨係打咗符號，", "啲符號我見到，"],
+      morgan: ["你淨係打咗符號，", "符號我見到，"],
+      sam: ["你淨係打咗符號呀，", "啲符號我見到呀，"]
+    },
+    punct: {
+      alex: ["你淨係打咗標點，", "你打咗一串點，"],
+      morgan: ["你淨係打咗標點，", "你打咗一串點，"],
+      sam: ["你淨係打咗標點呀，", "你打咗一串點呀，"]
+    },
+    laugh: {
+      alex: ["你笑咩啫，", "你笑咗，但未講，"],
+      morgan: ["你笑咩，", "你笑咗，但未講，"],
+      sam: ["你笑咩呀，", "你笑咗，但未講呀，"]
+    },
+    keyboard: {
+      alex: ["我未睇明你打乜，", "你打嘅嘢我睇唔清，"],
+      morgan: ["我未睇明你打乜，", "你打嘅嘢我睇唔清，"],
+      sam: ["我未睇明你打乜呀，", "你打嘅嘢我睇唔清呀，"]
+    },
+    half: {
+      alex: ["你句嘢未講完喎，", "你講到一半啫，"],
+      morgan: ["你句嘢未講完，", "你講到一半，"],
+      sam: ["你句嘢未講完呀，", "你講到一半啫，"]
+    },
+    mixed: {
+      alex: ["你一句講咗兩樣，", "你兩樣都想，", "你兩樣一齊講，", "你一句入面有兩樣，", "你同時講咗兩樣嘢，"],
+      morgan: ["你一句講咗兩樣，", "你兩樣都想，", "你兩樣一齊講，", "你一句入面有兩樣，", "你同時講咗兩樣嘢，"],
+      sam: ["你一句講咗兩樣呀，", "你兩樣都想呀，", "你兩樣一齊講呀，", "你一句入面有兩樣呀，", "你同時講咗兩樣嘢呀，"]
+    },
+    agree: {
+      alex: ["你話好，", "好，", "你應承，", "得，你話好，", "好，我聽到，"],
+      morgan: ["你話好，", "好，", "你應承，", "得，你話好，", "好，我聽到，"],
+      sam: ["你話好呀，", "好呀，", "你應承呀，", "得呀，你話好，", "好呀，我聽到，"]
+    },
+    refuse: {
+      alex: ["你想走，", "你話唔想，"],
+      morgan: ["你想走，", "你話唔想，"],
+      sam: ["你想走呀，", "你話唔想呀，"]
+    },
+    challenge: {
+      alex: ["你問點解，", "你頂真問，"],
+      morgan: ["你問點解，", "你頂真問，"],
+      sam: ["你問點解呀，", "你頂真問呀，"]
+    },
+    ask: {
+      alex: ["你問我點做，", "你想知點做，"],
+      morgan: ["你問我點做，", "你想知點做，"],
+      sam: ["你問我點做呀，", "你想知點做呀，"]
+    },
+    memory: {
+      alex: ["頭先嗰句我記得，", "我記得你講過，"],
+      morgan: ["頭先嗰句我記得，", "我記得你講過，"],
+      sam: ["頭先嗰句我記得呀，", "我記得你講過呀，"]
+    },
+    apologize: {
+      alex: ["唔緊要，", "你唔使道歉，"],
+      morgan: ["唔緊要，", "你唔使道歉，"],
+      sam: ["唔緊要呀，", "你唔使道歉呀，"]
+    },
+    enter: {
+      alex: ["你想入去，", "你話入去，"],
+      morgan: ["你想入去，", "你話入去，"],
+      sam: ["你想入去呀，", "你話入去呀，"]
+    },
+    wait: {
+      alex: ["你想等陣，", "你想停低，"],
+      morgan: ["你想等陣，", "你想停低，"],
+      sam: ["你想等陣呀，", "你想停低呀，"]
+    },
+    generic: {
+      alex: ["我聽到，", "嗯，我聽到，"],
+      morgan: ["我聽到，", "嗯，我聽到，"],
+      sam: ["我聽到呀，", "嗯，我聽到呀，"]
+    },
+    off_topic: {
+      alex: ["你講開第二樣喇，", "你講咗另一樣，"],
+      morgan: ["你講開第二樣，", "你講咗另一樣，"],
+      sam: ["你講開第二樣呀，", "你講咗另一樣呀，"]
+    },
+    continue: {
+      alex: ["想跟住落去，", "你想繼續，"],
+      morgan: ["想跟住落去，", "你想繼續，"],
+      sam: ["想跟住落去呀，", "你想繼續呀，"]
+    },
+    thanks: {
+      alex: ["唔使多謝，", "多謝，"],
+      morgan: ["唔使多謝，", "多謝，"],
+      sam: ["唔使多謝呀，", "多謝你呀，"]
+    },
+    delegate: {
+      alex: ["你想交返俾我揀，呢步要你自己講，", "我唔代你揀，"],
+      morgan: ["你想交返俾我揀，呢步要你自己講，", "我唔代你揀，"],
+      sam: ["你想交返俾我揀呀，呢步要你自己講，", "我唔代你揀呀，"]
+    },
+    skip: {
+      alex: ["呢度跳唔到，", "你想跳過，跳唔到，"],
+      morgan: ["呢度跳唔到，", "你想跳過，跳唔到，"],
+      sam: ["呢度跳唔到呀，", "你想跳過呀，跳唔到，"]
+    },
+    number: {
+      alex: ["你淨係打咗個字母或者數字，", "我對唔到你打嗰個數字，"],
+      morgan: ["你淨係打咗個字母或者數字，", "我對唔到你打嗰個數字，"],
+      sam: ["你淨係打咗個字母或者數字呀，", "我對唔到你打嗰個數字呀，"]
+    },
+    tired: {
+      alex: ["你攰我知，", "你話攰，我聽到，"],
+      morgan: ["你攰我知，", "你話攰，我聽到，"],
+      sam: ["你攰我知呀，", "你話攰呀，我聽到，"]
+    }
+  };
+  SPOKEN_LEAD.confuse = SPOKEN_LEAD.vague;
+  SPOKEN_LEAD.nonsense = SPOKEN_LEAD.keyboard;
+  function spokenAsk(steer) {
+    var s = String(steer || "").trim();
+    var core = s.replace(/[。．！!？?\s]+$/g, "");
+    var end = s.slice(core.length) || "。";
+    if (/定/.test(core) && !/^你/.test(core)) return "你想" + core + (/[？?]$/.test(end) ? end : "？");
+    return core + end;
+  }
+  function spokenMiss(kind, reply, recent) {
+    var table = SPOKEN_LEAD[kind];
+    if (!table) return reply;
+    var cast = table[sayCast] ? sayCast : "alex";
+    var leads = table[cast];
+    if (kind === "greet" && /靚|型|cute|handsome|pretty/i.test(greetText)) {
+      leads = [cast === "sam" ? "你讚我，多謝你呀，" : "你讚我，多謝你，"];
+    }
+    var steer = greetSteer;
+    if (!steer) return reply;
+    var core = String(steer || "").replace(/[。．！!？?\s]+$/g, "");
+    var ask = spokenAsk(steer);
+    var askStartsYouWant = ask.indexOf("你想") === 0 && /定/.test(core);
+    recent = recent || [];
+    var fallback = "";
+    for (var i = 0; i < leads.length; i++) {
+      var lead = leads[i % leads.length];
+      if (askStartsYouWant || /你想點/.test(core) || (/^你/.test(core) && /[？?]$/.test(String(steer).trim()))) lead = lead.replace(/(^|，)你想點(呀)?，$/, "$1");
+      var line = (lead + ask).replace(/，+/g, "，").replace(/仍然/g, "仲");
+      if ((line.match(/[？?]/g) || []).length > 1) continue;
+      if (!fallback) fallback = line;
+      if (!lineSeen(line, recent)) return line;
+    }
+    if (fallback) {
+      var openers = cast === "sam" ? ["喂，", "咁，", "即係，"] : cast === "morgan" ? ["咁，", "即係，", "嗯，"] : ["咁，", "即係，", "喂，"];
+      for (var oi = 0; oi < openers.length; oi++) {
+        var alt = openers[oi] + fallback;
+        if (!lineSeen(alt, recent) && (alt.match(/[？?]/g) || []).length <= 1) return alt;
+      }
+      var alt = "";
+    }
+    return fallback || reply;
   }
 
   function ackPool(kind, strategy) {
@@ -222,7 +455,13 @@
     off_topic: /講開|另一樣|第二樣/,
     filler: /太短|出咗聲/,
     confuse: /太闊|未講到/,
-    nonsense: /未睇明|睇唔清|對唔上|笑/
+    nonsense: /未睇明|睇唔清|對唔上|笑/,
+    continue: /跟住|繼續|落去|下一步/,
+    thanks: /多謝|唔該/,
+    delegate: /你自己|交返|推返/,
+    skip: /跳過|跳/,
+    number: /數字|號碼/,
+    tired: /攰|眼瞓|肚餓/
   };
   var FAULT_PREFIX = {
     empty: "你未打字",
@@ -237,7 +476,13 @@
     off_topic: "你講開第二樣",
     filler: "你呢句太短",
     confuse: "你講得太闊",
-    nonsense: "我未睇明你打乜"
+    nonsense: "我未睇明你打乜",
+    continue: "你想跟住落去",
+    thanks: "你講多謝",
+    delegate: "你想交返俾我揀",
+    skip: "你想跳過",
+    number: "你淨係打咗個字母或者數字",
+    tired: "你話攰"
   };
 
   function withFaultMark(kind, line) {
@@ -246,6 +491,34 @@
     if (!re || !prefix) return line;
     if (re.test(line || "")) return line;
     return prefix + "，" + line;
+  }
+
+  function specialLead(kind, cast, strategy, recent) {
+    recent = recent || [];
+    var pick = function (arr) {
+      for (var i = 0; i < arr.length; i++) {
+        var cand = arr[(recent.length + i) % arr.length];
+        var full = joinAckSteer(cand, greetSteer);
+        if (!recent.some(function (r) { return String(r) === full || String(r) === full + "。"; })) return cand;
+      }
+      return arr[recent.length % arr.length];
+    };
+    if (kind === "greet") {
+      if (/靚|型|cute|handsome|pretty/i.test(greetText)) {
+        return cast === "sam" ? "你讚我，多謝你呀" : "你讚我，多謝你";
+      }
+      if (cast === "morgan") return pick(["你好，Elise 喺度", "哈囉，Elise 喺度", "你好呀，我喺度"]);
+      if (cast === "sam") return pick(["你好呀，我係 Sammi", "哈囉，我係 Sammi 呀", "你好呀，我喺度"]);
+      return pick(["你好，我係 Vera", "哈囉，我係 Vera", "你好，我喺度", "你好呀，Vera 喺度"]);
+    }
+    if (kind === "identity") {
+      if (cast === "morgan") return "我係 Elise";
+      if (cast === "sam") return "我係 Sammi 呀";
+      return "我係 Vera";
+    }
+    if (cast === "morgan") return "你想我幫你，我幫你講下一步";
+    if (cast === "sam") return "想我幫你呀，得，我話你知下一步";
+    return "你想我幫，我話你知下一步";
   }
 
   function composeFresh(kind, strategy, goal, recent) {
@@ -279,7 +552,30 @@
     return "";
   }
 
+  function isIdentityAsk(c) {
+    return /^(?:你係邊個|你係邊個嚟|你係邊個呀|你叫咩名|你叫咩|你係咩人|你係乜嘢人|邊個嚟|whoareyou|who(?:'s|is)this)$/i.test(c);
+  }
+  function isHelpAsk(c) {
+    return /^(?:幫我|幫我啦|幫我呀|幫下手|幫幫手|你可以幫我嗎|可唔可以幫我|幫唔幫我|help|helpme|canuhelp)$/i.test(c);
+  }
+
+  function phraseKind(text) {
+    var compact = String(text || "").replace(/\s+/g, "").replace(/[。．.…？?！!，,]/g, "").toLowerCase();
+    if (/^(?:然後呢?|之後呢?|跟住呢?|繼續呢|goon|andthen|接下來|跟住點)$/i.test(compact)) return "continue";
+    if (/^(?:多謝|唔該晒|thankyou|thanks|thx|ty)(?:晒)?(?:你)?$/i.test(compact)) return "thanks";
+    if (/^(?:你話事|你決定|你揀|由你|你幫我揀)(?:啦|喇|囉|呀|啊)?$/i.test(compact)) return "delegate";
+    if (/^(?:跳過|skip|略過)$/i.test(compact)) return "skip";
+    if (/^(?:\d{1,2}|[a-d])$/.test(compact)) return "number";
+    if (/^(?:我好攰|好攰|攰|我攰|好眼瞓|眼瞓|肚餓|我肚餓)(?:呀|啊|喇|啦)?$/.test(compact)) return "tired";
+    if (/^(?:嗯+|啊+|哦+|喔+|噢+|呃+|huh|eh|um+|hmm+)$/i.test(compact)) return "filler";
+    if (isIdentityAsk(compact)) return "identity";
+    if (isHelpAsk(compact)) return "help";
+    return "";
+  }
+
   function kindOf(id, text, nonsense, intent) {
+    var phrased = phraseKind(text);
+    if (phrased && id !== "mixed") return phrased;
     var stamped = intent && intent.fault;
     if (stamped) return stamped;
     var nonSpeech = faultOf(text);
@@ -299,7 +595,16 @@
     if (id === "apologize") return "apologize";
     var compact = String(text || "").replace(/\s+/g, "").replace(/[。．.…？?！!]/g, "");
     if (/^(我想|或者我|或者|如果|可能|唔知點)$/.test(compact)) return "half";
-    if (/^(嗯|啊|哦|噢|呃|吓|咩話|唔明|huh|eh|um|hmm|隨便啦?|都可以|都得|唔知)$/i.test(compact)) return "vague";
+    if (/^(?:然後呢?|之後呢?|跟住呢?|繼續呢|goon|andthen|whennext|接下來|跟住點)$/i.test(compact)) return "continue";
+    if (/^(?:多謝|唔該晒|thankyou|thanks|thx|ty)(?:晒)?(?:你)?$/i.test(compact)) return "thanks";
+    if (/^(?:你話事|你決定|你揀|由你|你幫我揀|你決定啦|你話事啦)(?:啦|喇|囉|呀|啊)?$/i.test(compact)) return "delegate";
+    if (/^(?:跳過|skip|略過)$/i.test(compact)) return "skip";
+    if (/^(?:\d{1,2}|[a-dA-D])$/.test(compact)) return "number";
+    if (/^(?:我好攰|好攰|攰|攰呀|我攰|好眼瞓|眼瞓|肚餓|我肚餓|好肚餓)(?:呀|啊|喇|啦)?$/.test(compact)) return "tired";
+    if (/^(?:嗯+|啊+|哦+|喔+|噢+|呃+|吓|huh|eh|um+|hmm+|hm|emm+)$/i.test(compact)) return "filler";
+    if (/^(咩話|唔明|隨便啦?|都可以|都得|唔知|唔知呀|點知|係囉|係咩|真係)$/i.test(compact)) return "vague";
+    if (isIdentityAsk(compact)) return "identity";
+    if (isHelpAsk(compact)) return "help";
     if (id === "unclear") return compact.length <= 4 ? "vague" : "confuse";
     return "generic";
   }
@@ -605,9 +910,14 @@
     }
 
     var kind = kindOf(id, userText, nonsense, intent);
+    sayCast = castOf(input);
+    greetText = String(userText || "");
+    greetSteer = steerText(goal);
     var reply = composeFresh(kind, strategy, goal, recent);
     if (kind === "mixed" && mixed.length >= 2) {
       reply = withFaultMark("mixed", joinAckSteer(mixedLead(mixed, strategy, recent), steerText(goal)));
+    } else if (kind === "greet" || kind === "identity" || kind === "help") {
+      reply = joinAckSteer(specialLead(kind, sayCast, strategy, recent), steerText(goal));
     } else {
       reply = withFaultMark(kind, reply);
     }
@@ -630,6 +940,7 @@
       reply = joinAckSteer("我唔做客服", csSteer || L.CS_BLOCK_REPLY || "你話我知下一步。");
     }
 
+    reply = spokenMiss(kind, reply, recent);
     reply = blockStackedDoor(reply, goal);
     if (SCOLD_RE.test(reply || "")) reply = blockStackedDoor("", goal);
 

@@ -877,12 +877,12 @@ const CHAT_REPLIES = {
   },
   silence: {
     cold: [
-      "你打省略號，我當你未講完，你講清楚。",
+      "你打咗省略號，我當你未講完。",
       "你唔出聲，我等你一句實在嘅。",
-      "空白唔係答案，你而家講你想點。",
-      "你仲喺度就出聲，唔好淨係打點。",
-      "我見到你停咗，你繼續講落去。",
-      "省略號我唔當你答完，你補一句。",
+      "你未出聲，我等你講。",
+      "你仲喺度，出聲講句嘢啦。",
+      "我見你停咗，你慢慢講。",
+      "你打咗省略號，我等你講。",
     ],
     wary: ["……你仲喺度？回我。", "唔好裝死。", "沉默唔係答案。", "打省略號？怕講錯？", "回。定走。", "安靜太耐，我當你閃。", "……講半句都得。", "唔好用沉默試探。", "回我一眼。"],
     warmer: ["……我等得。但唔會等成晚。", "打省略號？你怕講錯？", "……哼。至少你仲望住我。", "……靜得啱。再靜就冷。", "我等。你喘勻氣再講。", "……空白我當你靠近緊。", "唔使完美。講。", "……我聽到你未打字。"],
@@ -1178,7 +1178,7 @@ CAST_VOICE.morgan.replies = {
     sharp: ["你走就走，唔好回頭。", "你門快啲關，我唔挽留。", "你離開就當棄權，你自己認。", "你走，我數到三。", "你快閃，唔好再解釋。", "你唔好晃，你出定留。", "你棄權你自己講出口。"],
   },
   silence: {
-    cold: ["你打省略號，我當你未講完，你講清楚。", "你唔出聲，我等你一句實在嘅。", "空白唔係出價，你而家講你想點。", "你仲喺度就出聲，唔好淨係打點。", "我見到你停咗，你繼續講落去。", "省略號我唔當你答完，你補一句。", "你靜得太耐，我當你未出價。"],
+    cold: ["你打咗省略號，我當你未講完。", "你唔出聲，我等你一句實在嘅。", "你未出聲，我等你講。", "你仲喺度，出聲講句嘢啦。", "我見你停咗，你慢慢講。", "你打咗省略號，我等你講。", "你靜咗一陣，我喺度等你。"],
     wary: ["你仲喺度，你回我一句。", "你唔好裝聽唔到，你出聲。", "你沉默唔係一個價，你講。", "你打省略號，你怕講錯就直講。", "你回我，定你想走，你揀。", "你安靜太耐，我當你想閃。", "你講半句都得，唔好空白。"],
     warmer: ["酒會涼，我等你，你唔好靜成晚。", "你打省略號，我當你諗緊，你講。", "你至少望住我，然後出聲。", "你靜得啱，再靜我就當你走。", "你喘勻氣再講，我等你。", "你空白我唔當你答完，你補一句。", "我聽到你未打字，你而家打。"],
     sharp: ["你回我，而家，唔好再空白。", "你唔好浪費我時間，你講一句。", "你一句而家講，省略號唔算。", "你立刻回我，我唔等空白。", "你唔好再打點，你講人話。", "你講，我聽到為止。", "你夠靜，你而家出聲。"],
@@ -1361,8 +1361,8 @@ CAST_VOICE.sam.replies = {
     sharp: ["你走就拍卡，唔好再望返嚟。", "你快啲出閘，我唔留人。", "你而家走，呢頁當你棄權。", "你走，我數三下就關燈。", "你快啲閃，唔好再解釋錯字。", "你唔好來回行，你出定坐低改。", "你棄權你親口講，然後你走。"],
   },
   silence: {
-    cold: ["你打點，我當頁未改完，你講。", "你唔出聲，我等你講你卡住邊格。", "空白我唔當答案，你話我知想我點教。", "你仲坐喺度就打字，唔好淨係停。", "我見到光標停咗，你續寫落去。", "你打省略號，我唔當你交到，你補一行。", "你靜太耐，我當你放棄呢格。"],
-    wary: ["你仲坐喺度，你回我改到邊。", "你唔好裝睇唔到訊息，你打返嚟。", "你唔出聲唔等於稿寫好，你講。", "你打點，你怕錯就講你怕邊格。", "你回我，定你去拍卡走，你揀。", "你靜太耐，我當你想溜去閘。", "你打半句都得，唔好交空白頁。"],
+    cold: ["你打咗點，我當你諗緊，你講呀。", "你唔出聲，我等你講呀。", "你未出聲喎，我等你講呀。", "你仲坐喺度，慢慢打一句俾我呀。", "我見你停咗，你慢慢講呀。", "你打咗省略號，我等你講呀。", "你靜咗一陣，我喺度等你呀。"],
+    wary: ["你仲坐喺度，你回我改到邊。", "你唔好裝睇唔到訊息，你打返嚟。", "你唔出聲唔等於稿寫好，你講。", "你打點，你怕錯就講你怕邊格。", "你回我，定你去拍卡走，你揀。", "你靜咗一陣，我喺度等你呀。", "你打半句都得，唔好交空白頁。"],
     warmer: ["麵凍緊，我等你，你唔好靜到關燈。", "你打點，我當你諗緊點改，你講。", "你望住螢幕，然後話我知邊格。", "你靜一陣得，再靜我當你收工。", "你喘勻氣，然後講你想我點指。", "空白頁我唔收，你補一行先。", "我見到你未打字，你而家打俾我。"],
     sharp: ["你回我，而家，唔好再交空白。", "你唔好浪費燈，你講你改邊行。", "你一句講你卡住邊，點算唔算答。", "你立刻打字，我唔等一個空白頁。", "你唔好再打點，你講你要我指邊。", "你講到我聽到你要改咩為止。", "你夠靜，你而家打一行字。"],
   },
@@ -3770,6 +3770,32 @@ function guidanceLine(guideReply) {
   return speakFrom(heads.map((h) => h + "，" + ask), "guide-ask", { skipFact: true });
 }
 
+// Silence and flirt keep their own character line, then add this node's own
+// next step, unless that step is the n0 door line (thicken-check: never dump
+// 「推門入去，定停低等等」 on silence / like-you).
+function withNodeAsk(line) {
+  const out = String(line || "").trim();
+  const node = currentStoryNode();
+  const goal = node && node.sceneGoal;
+  if (!out || !goal || !goal.ask) return out;
+  const ask = String(goal.ask).trim();
+  const core = ask.replace(/[？?。．!\s]+$/g, "");
+  if (!core || core.indexOf("推門入去，定停低等等") >= 0) return out;
+  if (out.indexOf(core) >= 0) return out;
+  let head = out.replace(/[。．！!？?\s]+$/g, "");
+  // Round 3: keep it one spoken sentence — drop a second instruction in the
+  // character line ("…，你補一句") and ask this node's own ask as "你想…？".
+  const parts = head.split(/[，,]/);
+  if (parts.length > 1 && /^(你講清楚|你補一句|你補一行|你講呀|你講)[。]?$/.test(parts[parts.length - 1]) && parts[0].length >= 4) {
+    head = parts.slice(0, -1).join("，");
+  }
+  let joined;
+  if (/定/.test(core) && !/^你/.test(core)) joined = head + "，你想" + core + "？";
+  else joined = head + "，" + ask;
+  if ((joined.match(/[？?]/g) || []).length > 1) return out;
+  return joined.replace(/仍然/g, "仲");
+}
+
 function playerFacingReply(userText, intentId, guideReply) {
   const text = String(userText || "").trim();
   const id = intentId || "";
@@ -3800,8 +3826,27 @@ function playerFacingReply(userText, intentId, guideReply) {
   if (isAiAsk(text) || matchBucket(text) === "ai_ask") {
     return speakFrom(linesForBeat("ai_ask", syncChatTone()), "ai_ask", { skipFact: true });
   }
-  if (isSilence(text) || matchBucket(text) === "silence") {
-    return speakFrom(linesForBeat("silence", syncChatTone()), "silence", { skipFact: true });
+  // Guided scene: the guide line already names what happened and says this node's
+  // next step in one spoken sentence. Spoken banks here dropped the ask and read
+  // like a cold stamp (「草稿先。」「門關好。」), so keep the guide line.
+  // Silence and flirt / boundary keep their own character lines (checked below).
+  const guidedMiss = (() => {
+    const g = String(guideReply || "").trim();
+    if (!g) return "";
+    const node = currentStoryNode();
+    if (!node || !node.sceneGoal) return "";
+    return g;
+  })();
+  const silenceInput = isSilence(text) || matchBucket(text) === "silence";
+  const boundaryInput = id === "flirt" || isBoundaryText(text) || BOUNDARY_BUCKETS[matchBucket(text)];
+  if (guidedMiss && !silenceInput && !boundaryInput) {
+    let out = ensureComplete(guidedMiss);
+    out = out.replace(/仍然/g, "仲");
+    if (out && !/[。！？?]$/.test(out)) out += "。";
+    return out;
+  }
+  if (silenceInput) {
+    return withNodeAsk(speakFrom(linesForBeat("silence", syncChatTone()), "silence", { skipFact: true }));
   }
   if (id === "flirt" || isBoundaryText(text) || BOUNDARY_BUCKETS[matchBucket(text)]) {
     const via = matchBucket(text);
@@ -3809,7 +3854,7 @@ function playerFacingReply(userText, intentId, guideReply) {
     const beat = beatProfile(currentStoryNode());
     const pool = [];
     for (let n = 0; n < 8; n++) pool.push(boundaryAck(bucket, beat));
-    return speakFrom(pool, bucket, { skipFact: true });
+    return withNodeAsk(speakFrom(pool, bucket, { skipFact: true }));
   }
   if (/簡報|報告/.test(text)) {
     return speakFrom(briefingLine(briefingPageFrom(text) || lastBriefingPage()), "topic:簡報", { skipFact: true });
